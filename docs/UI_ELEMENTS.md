@@ -59,6 +59,8 @@ Dropdowns und Textfelder haben keinen dauerhaften Rahmen. Für Tastaturbedienung
 
 Die Auswahl in Lernen, Kalender und Ziele verwendet zentral `--ui-selection-bg` (dunkel `#3c3c42`, hell `#d6d6dc`) und `--ui-selection-text`.
 
+Im Stundenplan-Check-in ist die Verständnisbewertung eine Auswahl (`select-8`) mit `aria-pressed`, Statusfarbe und Häkchen. Der aktive Zustand bleibt auch bei Hover sichtbar. „Ich war da“ zeigt bei Auswahl eine dezente Fläche, einen kontrastierenden Haken und den Status „Besuch ausgewählt“.
+
 `text-link-1` ist der rahmenlose Wortbutton in der großen Dashboard-Begrüßung. Nur „Lernplan“, „offenen Aufgaben“, „Stundenplan“ bzw. „Freunde“ ist interaktiv, der restliche Satz ist normaler Überschriftentext. Auch der Modulname in „Wie läuft …?“ verwendet diesen Typ: gleiche Schriftgröße wie der Satz, Modulfarbe und keine Buttonfläche. Ein Klick öffnet wie zuvor das Lernfeedback.
 
 Die Monatsübersicht verwendet `month-day` für runde Tageszahlen und `month-entry` für dezente, nach Modulfarbe getönte Terminchips. Abgerundete Tagesflächen ohne Gitterrahmen, sichtbarer Fokus, heutiger Tag mit Punkt. Die Farben folgen Hell/Dunkel. Termin- und Navigationslogik sind unverändert.

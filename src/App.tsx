@@ -1980,10 +1980,10 @@ export default function App() {
           <span>{ratingNumbered?.label||ratingOccurrence.offering.category} · {formatDate(ratingLesson.date,{day:'numeric',month:'short'})}</span></div>
       </div>
       <div className="mlh-calendar-checkin">
-        <button data-ui="select-3" type="button" role="checkbox" aria-checked={ratingDraftAttended} className={ratingDraftAttended?'active':''} onClick={()=>setRatingDraftAttended(value=>!value)}><i>{ratingDraftAttended?<Check size={16}/>:null}</i><span><strong>Ich war da</strong><small>Besuch eintragen · +{attendancePoints(ratingOccurrence.offering.category)} Punkte</small></span></button>
-        <div><span>Wie gut hast du den Stoff verstanden?</span>{([
+        <button data-ui="select-3" type="button" role="checkbox" aria-checked={ratingDraftAttended} className={ratingDraftAttended?'active':''} onClick={()=>setRatingDraftAttended(value=>!value)}><i>{ratingDraftAttended?<Check size={16}/>:null}</i><span><strong>Ich war da</strong><small>{ratingDraftAttended?`Besuch ausgewählt · +${attendancePoints(ratingOccurrence.offering.category)} Punkte`:'Kein Besuch ausgewählt'}</small></span></button>
+        <div role="group" aria-label="Verständnis auswählen"><span>Wie gut hast du den Stoff verstanden?</span>{([
           {value:'understood',label:'Gut'}, {value:'partial',label:'Teilweise'}, {value:'struggling',label:'Gar nicht'}
-        ] as const).map(option=><button data-ui="button-2" type="button" key={option.value} className={ratingDraftValue===option.value?'active':''} onClick={()=>setRatingDraftValue(option.value)}>{option.label}</button>)}</div>
+        ] as const).map(option=><button data-ui="select-8" data-rating={option.value} type="button" key={option.value} aria-pressed={ratingDraftValue===option.value} className={ratingDraftValue===option.value?'active':''} onClick={()=>setRatingDraftValue(option.value)}><span className="ui-selection-mark" aria-hidden="true"><Check size={14}/></span>{option.label}</button>)}</div>
       </div>
     </BottomSheet>}
     {detail && <EventDetails occ={detail} module={degreeModules.find(m=>m.id===detail.offering.moduleId)} modules={semesterModules} offerings={data.offerings} data={data}

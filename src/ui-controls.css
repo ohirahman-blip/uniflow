@@ -139,12 +139,21 @@
   [data-ui='select-8'].learn-rating-partial{--ui-accent:#e5c47c}
   [data-ui='select-8'].lesson-feedback-rating-struggling.chosen,
   [data-ui='select-8'].learn-rating-struggling{--ui-accent:#db7878}
+  [data-ui='select-8'][data-rating='understood']{--ui-accent:#7ebbaa}
+  [data-ui='select-8'][data-rating='partial']{--ui-accent:#e5c47c}
+  [data-ui='select-8'][data-rating='struggling']{--ui-accent:#db7878}
+  [data-ui='select-8']>.ui-selection-mark{display:inline-flex;flex:0 0 14px;visibility:hidden}
+  [data-ui='select-8'][aria-pressed='true']>.ui-selection-mark{visibility:visible}
+  [data-ui='select-8'][aria-pressed='true'],[data-ui='select-8'][aria-pressed='true']:not(:disabled):hover{background:color-mix(in srgb,var(--ui-accent) 34%,var(--ui-surface))!important;color:var(--ui-text)!important;font-weight:650!important}
 
   /* Selection 3: native checkbox or a checklist row with a check indicator. */
   input[data-ui='select-3'] {appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:var(--ui-accent)!important;width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px!important;cursor:pointer!important}
   button[data-ui='select-3'] {display:flex;align-items:center;gap:10px;min-height:40px;border:0!important;background:transparent!important;color:var(--ui-text)!important;font:inherit!important;cursor:pointer!important;box-shadow:none!important}
   button[data-ui='select-3']>i {box-sizing:border-box;display:grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border:1.5px solid var(--ui-muted)!important;border-radius:50%;background:transparent!important;color:var(--ui-primary-text)!important}
   button[data-ui='select-3']:is([aria-checked='true'],.active)>i {background:var(--ui-accent)!important;border-color:var(--ui-accent)!important}
+  .mlh-calendar-checkin>button[data-ui='select-3']{padding:14px!important;border-radius:14px!important}
+  .mlh-calendar-checkin>button[data-ui='select-3'][aria-checked='true']{background:var(--uf-calm-surface-strong)!important}
+  .mlh-calendar-checkin>button[data-ui='select-3'][aria-checked='true']>i{background:var(--ui-selection-bg)!important;border-color:var(--ui-selection-bg)!important;color:var(--ui-selection-text)!important}
 
   /* Selection 4: one on/off switch, including sharing and settings. */
   [data-ui='select-4'] {position:relative!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;width:48px!important;min-width:48px!important;height:28px!important;min-height:28px!important;max-height:28px!important;flex:0 0 48px!important;padding:3px!important;border:0!important;border-radius:999px!important;background:var(--uf-calm-hover)!important;box-shadow:none!important;cursor:pointer!important;transition:background-color var(--ui-duration) ease!important}
