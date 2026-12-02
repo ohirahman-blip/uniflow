@@ -119,7 +119,7 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
   const rateLive=(rating:'understood'|'partial'|'struggling')=>{if(!activeLecture)return;onLiveCheckin(activeLecture,rating);setLiveChoices(false);setLivePhase('rated');setLiveFeedback(rating==='understood'?'Gut':rating==='partial'?'Teilweise':'Gar nicht');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLiveFeedback(''),3000)}
   const attendanceHeading=<>Bist du schon in <button data-ui="button-2" style={{color:activeColor}} onClick={livePhase==='attendance'?requestLiveAttendance:undefined}>{activeTitle}?</button></>
   const attendanceHeadingVisible=livePhase==='attendance'||livePhase==='confirm'||livePhase==='confirmed'||liveFeedback==='Ich bin da'
-  const liveHeading=attendanceHeadingVisible?attendanceHeading:liveFeedback?<span className="overview-live-feedback" style={{color:activeColor}}>{liveFeedback}</span>:<>Wie läuft <button data-ui="button-2" style={{color:activeColor}} onClick={revealLiveRating}>{activeTitle}?</button></>
+  const liveHeading=attendanceHeadingVisible?attendanceHeading:liveFeedback?<span className="overview-live-feedback" style={{color:activeColor}}>{liveFeedback}</span>:<>Wie läuft <button data-ui="text-link-1" type="button" style={{'--welcome-color':activeColor} as CSSProperties} onClick={revealLiveRating}>{activeTitle}?</button></>
   const liveHeadingKey=attendanceHeadingVisible?'attendance':liveFeedback?`feedback-${liveFeedback}`:'rating'
   const attendanceConfirm=livePhase==='confirm'||liveFeedback==='Ich bin da'
   const goToWelcomeTarget=(target:WelcomeTarget)=>{
