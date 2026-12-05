@@ -1,22 +1,29 @@
-/** Shared viewport contract for every portalled dialog, including nested pickers. */
+/** Only constrain a dialog while the software keyboard actually covers it. */
 export function installKeyboardViewport(){
   const viewport=window.visualViewport,root=document.documentElement
-  let frame=0,timer=0
-  const reveal=()=>{
-    const active=document.activeElement
-    if(active instanceof HTMLElement&&active.matches('input:not([type="checkbox"]):not([type="file"]),textarea,[contenteditable="true"]')&&active.closest('[role="dialog"],.sheet,.mlh-sheet'))active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})
-  }
+  let baseline=window.innerHeight,frame=0,revealTimer=0
+  const settleTimers=new Set<number>()
+  const input=()=>document.activeElement instanceof HTMLElement&&document.activeElement.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,[contenteditable="true"]')?document.activeElement:null
+  const reset=()=>{delete root.dataset.keyboardOpen;root.style.removeProperty('--dialog-viewport-height');root.style.removeProperty('--dialog-viewport-top')}
   const update=()=>{
     cancelAnimationFrame(frame)
     frame=requestAnimationFrame(()=>{
-      root.style.setProperty('--dialog-viewport-height',`${viewport?.height??window.innerHeight}px`)
-      root.style.setProperty('--dialog-viewport-top',`${viewport?.offsetTop??0}px`)
-      root.dataset.keyboardOpen=String((viewport?.height??window.innerHeight)<window.innerHeight-120)
-      clearTimeout(timer);timer=window.setTimeout(reveal,120)
+      const active=input(),height=viewport?.height??window.innerHeight
+      baseline=Math.max(baseline,window.innerHeight)
+      const open=!!active&&!!viewport&&viewport.scale<=1.05&&baseline-height>120
+      clearTimeout(revealTimer)
+      if(!open){reset();if(!active)baseline=window.innerHeight;return}
+      root.dataset.keyboardOpen='true'
+      root.style.setProperty('--dialog-viewport-height',`${height}px`)
+      root.style.setProperty('--dialog-viewport-top',`${viewport.offsetTop}px`)
+      revealTimer=window.setTimeout(()=>{if(input()===active&&active.closest('[role="dialog"],.sheet,.mlh-sheet'))active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})},100)
     })
   }
+  const focusChange=()=>{update();for(const delay of [180,450]){const timer=window.setTimeout(()=>{settleTimers.delete(timer);update()},delay);settleTimers.add(timer)}}
+  const rotate=()=>{baseline=window.innerHeight;reset();focusChange()}
   viewport?.addEventListener('resize',update);viewport?.addEventListener('scroll',update)
-  window.addEventListener('resize',update);document.addEventListener('focusin',update);document.addEventListener('focusout',update)
+  window.addEventListener('resize',update);window.addEventListener('orientationchange',rotate)
+  document.addEventListener('focusin',focusChange);document.addEventListener('focusout',focusChange)
   update()
-  return()=>{cancelAnimationFrame(frame);clearTimeout(timer);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.removeEventListener('focusin',update);document.removeEventListener('focusout',update)}
+  return()=>{cancelAnimationFrame(frame);clearTimeout(revealTimer);settleTimers.forEach(clearTimeout);reset();viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);window.removeEventListener('orientationchange',rotate);document.removeEventListener('focusin',focusChange);document.removeEventListener('focusout',focusChange)}
 }

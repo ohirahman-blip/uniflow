@@ -950,7 +950,8 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     weekGesture.current=null
     if(!start)return
     const dx=e.clientX-start.x,dy=e.clientY-start.y
-    if(dy>45&&dy>Math.abs(dx)*1.3){setMonthAnchor(anchor);setMonthOpen(true);suppressWeekTap.current=Date.now()+450;return}
+    if(monthOpen&&dy< -45&&Math.abs(dy)>Math.abs(dx)*1.3){setMonthOpen(false);suppressWeekTap.current=Date.now()+450;return}
+    if(dy>45&&dy>Math.abs(dx)*1.3){setMonthAnchor(mode==='week'?addDays(weekStart(anchor),3):anchor);setMonthOpen(true);suppressWeekTap.current=Date.now()+450;return}
     if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.3)return
     suppressWeekTap.current=Date.now()+450
     shiftStripWeek(dx<0?1:-1)
@@ -962,7 +963,8 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     wheel.sum+=e.deltaX
     wheel.last=now
     if(Math.abs(wheel.sum)<65||now-wheel.shifted<550)return
-    shiftStripWeek(wheel.sum>0?1:-1)
+    if(monthOpen)shiftMonth(wheel.sum>0?1:-1)
+    else shiftStripWeek(wheel.sum>0?1:-1)
     wheel.shifted=now
     wheel.sum=0
   }
@@ -1155,8 +1157,8 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     <div className="calendar-compact-toolbar">
       <div className="view-switch" role="group" aria-label="Kalenderansicht">
         <button data-ui="select-10" className={'calendar-view-count '+(mode==='day'?'active':'')} onClick={()=>changeMode('day')} title="1 Tag" aria-label="Ein-Tages-Ansicht"><span className="calendar-view-number" aria-hidden="true">1</span><span className="calendar-view-label" aria-hidden="true">Tag</span></button>
-        <button data-ui="select-10" className={'calendar-view-count calendar-view-count-two '+(!monthOpen&&mode==='two'?'active':'')} onClick={()=>changeMode('two')} title="2 Tage" aria-label="Zwei-Tage-Ansicht"><span className="calendar-view-number" aria-hidden="true">2</span><span className="calendar-view-label" aria-hidden="true">Tage</span></button>
-        <button data-ui="select-10" className={!monthOpen&&mode==='week'?'active':''} onClick={()=>changeMode('week')} title="Woche" aria-label="Wochenansicht"><CalendarCheck2 size={17}/></button>
+        <button data-ui="select-10" className={'calendar-view-count calendar-view-count-two '+(mode==='two'?'active':'')} onClick={()=>changeMode('two')} title="2 Tage" aria-label="Zwei-Tage-Ansicht"><span className="calendar-view-number" aria-hidden="true">2</span><span className="calendar-view-label" aria-hidden="true">Tage</span></button>
+        <button data-ui="select-10" className={mode==='week'?'active':''} onClick={()=>changeMode('week')} title="Woche" aria-label="Wochenansicht"><CalendarCheck2 size={17}/></button>
 
       </div>
       <div className="calendar-tools">
@@ -1167,12 +1169,12 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
           {taskMenu&&<div className="mini-popover" role="menu" aria-label="Neuen Kalendereintrag hinzufügen"><button data-ui="select-2" onClick={()=>{setTaskMenu(false);onNew({date:anchor,from:'10:00',to:'12:00',recurrence:'once'})}}><CalendarDays size={16}/> Einmaliger Termin</button><button data-ui="select-2" onClick={()=>{setTaskMenu(false);onNew({date:anchor,from:'10:00',to:'12:00',category:'Prüfung'})}}><GraduationCap size={16}/> Prüfung</button><button data-ui="select-2" onClick={()=>{setTaskMenu(false);onNew({date:anchor,from:'18:00',to:'18:30',category:'Hausaufgabe'})}}><ClipboardList size={16}/> Hausaufgabe</button></div>}
         </div>
         <div className="focus-select-wrap" ref={focusWrap}><button data-ui="button-7" className={'calendar-focus '+(focusModuleId?'chosen':'')} onClick={()=>{setTaskMenu(false);setFocusOpen(v=>!v)}} aria-label="Modulfokus auswählen" aria-expanded={focusOpen} aria-haspopup="menu" title="Fokusmodus"><Focus size={18}/></button>
-          {focusOpen&&<div className="mini-popover focus-popover" role="menu" aria-label="Kalenderfokus und Anzeige"><div className="focus-module-options"><button data-ui="select-2" onClick={()=>{onFocusChange('');setFocusOpen(false)}}>Alle Module {focusModuleId===''&&<Check size={15}/>}</button>{focusChoices.map(m=><button data-ui="select-2" key={m.id} onClick={()=>{onFocusChange(m.id);setFocusOpen(false)}}><span className="color-mark" style={{background:m.color}}/>{m.name}{focusModuleId===m.id&&<Check size={15}/>}</button>)}</div><div className="focus-display-controls" role="group" aria-label="Kalenderanzeige"><span>Im Kalender anzeigen</span><div><label htmlFor="focus-show-alternatives">Alternativtermine</label><button data-ui="select-4" id="focus-show-alternatives" type="button" role="switch" aria-checked={data.calendarPreferences?.showAlternatives!==false} aria-label={`Alternativtermine ${data.calendarPreferences?.showAlternatives!==false?'ausblenden':'einblenden'}`} className={data.calendarPreferences?.showAlternatives!==false?'is-on':''} onClick={event=>{event.stopPropagation();toggleCalendarAlternatives()}}><i/></button></div></div></div>}
+          {focusOpen&&<div className="mini-popover focus-popover" role="menu" aria-label="Kalenderfokus und Anzeige"><div className="focus-module-options"><button data-ui="select-2" aria-pressed={focusModuleId===''} onClick={()=>{onFocusChange('');setFocusOpen(false)}}><span className="focus-option-dot" aria-hidden="true"/><span className="focus-option-title">Alle Module</span>{focusModuleId===''&&<Check size={15}/>}</button>{focusChoices.map(m=><button data-ui="select-2" key={m.id} aria-pressed={focusModuleId===m.id} onClick={()=>{onFocusChange(m.id);setFocusOpen(false)}}><span className="color-mark" style={{background:m.color}}/><span className="focus-option-title">{m.name}</span>{focusModuleId===m.id&&<Check size={15}/>}</button>)}</div><div className="focus-display-controls" role="group" aria-label="Kalenderanzeige"><span>Im Kalender anzeigen</span><div><label htmlFor="focus-show-alternatives">Alternativtermine</label><button data-ui="select-4" id="focus-show-alternatives" type="button" role="switch" aria-checked={data.calendarPreferences?.showAlternatives!==false} aria-label={`Alternativtermine ${data.calendarPreferences?.showAlternatives!==false?'ausblenden':'einblenden'}`} className={data.calendarPreferences?.showAlternatives!==false?'is-on':''} onClick={event=>{event.stopPropagation();toggleCalendarAlternatives()}}><i/></button></div></div></div>}
         </div>
       </div>
     </div>
-    <div className={`uf-week-strip uf-week-strip--${mode}`} aria-label="Wochenauswahl" style={{'--uf-days':stripDates.length} as CSSProperties}>
-      <button data-ui="special-3" type="button" className="uf-week-strip-month" onClick={()=>{setMonthAnchor(anchor);setMonthOpen(value=>!value)}} aria-expanded={monthOpen}
+    {false&&<div className={`uf-week-strip uf-week-strip--${mode}`} aria-label="Wochenauswahl" style={{'--uf-days':stripDates.length} as CSSProperties}>
+      <button data-ui="special-3" type="button" className="uf-week-strip-month" onClick={()=>{setMonthAnchor(mode==='week'?addDays(weekStart(anchor),3):anchor);setMonthOpen(value=>!value)}} aria-expanded={monthOpen}
         title="Monatsleiste" aria-label="Monatsleiste ein- oder ausklappen">
         <strong>{fromDate(displayCalendarStart).toLocaleDateString('de-DE',{month:'short'}).split('.').join('')}</strong>
         <span>{fromDate(displayCalendarStart).toLocaleDateString('de-DE',{year:'2-digit'})}</span>
@@ -1183,12 +1185,12 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
       <div className="uf-week-strip-viewport" onPointerDown={onWeekDown} onPointerUp={onWeekUp}
         onPointerCancel={()=>{weekGesture.current=null}} onWheel={onWeekWheel}
         onClickCapture={e=>{if(Date.now()<suppressWeekTap.current){e.preventDefault();e.stopPropagation()}}}>
-        {weekSlide&&<div className={'uf-week-dates-previous uf-week-slide-out-'+weekSlide.direction} aria-hidden="true" style={{'--uf-days':stripDates.length} as CSSProperties}>
-          {weekHeaderDates(weekSlide.from,calendarWeekEndDay).map(date=>
+        {weekSlide&&<div className={'uf-week-dates-previous uf-week-slide-out-'+weekSlide?.direction} aria-hidden="true" style={{'--uf-days':stripDates.length} as CSSProperties}>
+          {weekHeaderDates(weekSlide?.from||anchor,calendarWeekEndDay).map(date=>
             <span key={date} className={date===today()?'uf-week-previous-today':''}>{Number(date.slice(-2))}</span>
           )}
         </div>}
-        <div key={stripMonday} className={'uf-week-strip-days'+(weekSlide?' uf-week-slide-in-'+weekSlide.direction:'')}>
+        <div key={stripMonday} className={'uf-week-strip-days'+(weekSlide?' uf-week-slide-in-'+weekSlide?.direction:'')}>
           {mode!=='week'&&<span className="uf-week-range" aria-hidden="true" style={{left:`calc(${(stripRangeIndex+.5)/stripDates.length*100}% - var(--uf-week-dot-radius,18px))`,width:`calc(${Math.max(0,stripRangeDays-1)/stripDates.length*100}% + var(--uf-week-dot-size,36px))`}}/>}
           {todayIndex!==-1&&(mode==='week'||displayCalendarStart!==today())&&<span className="uf-week-today-marker" aria-hidden="true" style={{left:(todayIndex/stripDates.length*100)+'%'}}/>}
           {mode!=='week'&&<span className="uf-week-liquid" aria-hidden="true" style={{left:(stripIndex/stripDates.length*100)+'%'}}>
@@ -1216,13 +1218,13 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
           })}
         </div>
       </div>
+    </div>}
+    <div className="calendar-week-expander" data-motion={monthTransition?.direction||''} onPointerDown={monthOpen?onMonthPointerDown:onWeekDown} onPointerUp={monthOpen?onMonthPointerUp:onWeekUp} onPointerCancel={()=>{monthGesture.current=null;weekGesture.current=null}} onWheel={onWeekWheel} onClickCapture={e=>{if(Date.now()<Math.max(suppressMonthTap.current,suppressWeekTap.current)){e.preventDefault();e.stopPropagation()}}}>
+      <CalendarMonthStrip month={monthOpen?monthAnchor:mode==='week'?addDays(weekStart(displayCalendarStart),3):displayCalendarStart} selected={displayCalendarStart} expanded={monthOpen} mode={mode} assessments={data.assessments.filter(item=>item.semesterId===semester.id&&selectedAssessment(item,data.assessments)&&(!focusModuleId||item.moduleId===focusModuleId))} onToggle={()=>{setMonthAnchor(mode==='week'?addDays(weekStart(anchor),3):anchor);setMonthOpen(value=>!value)}} onSelect={date=>{chooseStripDate(date);setMonthOpen(false)}} onAssessments={date=>{const entries=data.assessments.filter(item=>item.semesterId===semester.id&&item.date===date&&selectedAssessment(item,data.assessments)&&(!focusModuleId||item.moduleId===focusModuleId));if(entries.length===1)onPreviewAssessment(entries[0]);else setAssessmentDay(date)}}/>
     </div>
     <button className="calendar-expand-handle" type="button" aria-label="Monatsleiste ein- oder ausklappen" aria-expanded={monthOpen} onPointerDown={e=>{onWeekDown(e);e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={onWeekUp} onPointerCancel={()=>{weekGesture.current=null}} onClick={()=>{if(Date.now()<suppressWeekTap.current)return;setMonthAnchor(anchor);setMonthOpen(value=>!value)}}><span/></button>
     {assessmentDay&&<div className="uf-assessment-picker" role="group" aria-label="Prüfungen und Abgaben an diesem Tag"><header><strong>{formatDate(assessmentDay,{weekday:'short',day:'numeric',month:'short'})}</strong><button data-ui="button-4" aria-label="Auswahl schließen" onClick={()=>setAssessmentDay(null)}><X size={16}/></button></header>{data.assessments.filter(item=>item.semesterId===semester.id&&item.date===assessmentDay&&selectedAssessment(item,data.assessments)&&(!focusModuleId||item.moduleId===focusModuleId)).map(item=><button data-ui="button-2" key={item.id} className={item.completed?'is-completed':''} onClick={()=>{setAssessmentDay(null);onPreviewAssessment(item)}}>{item.type==='exam'?<GraduationCap size={16}/>:<ClipboardList size={16}/>}<span><strong>{item.title}</strong><small>{data.modules.find(module=>module.id===item.moduleId)?.name}{item.from?' · '+item.from:''}</small></span></button>)}</div>}
     </div>
-    {monthOpen&&<div className="uf-month-swipe calendar-expanded-month" onPointerDown={onMonthPointerDown} onPointerUp={onMonthPointerUp} onPointerCancel={()=>{monthGesture.current=null}} onClickCapture={e=>{if(Date.now()<suppressMonthTap.current){e.preventDefault();e.stopPropagation()}}}>
-      <div key={monthAnchor.slice(0,7)} className={monthTransition?'uf-month-incoming uf-month-enter-'+monthTransition.direction:''}><CalendarMonthStrip month={monthAnchor} selected={anchor} onPrevious={()=>shiftMonth(-1)} onNext={()=>shiftMonth(1)} onClose={()=>setMonthOpen(false)} onSelect={date=>{setFan(null);setAnchor(date);setMode('day');setMonthOpen(false)}}/></div>
-    </div>}
     {<div className={"calendar-lanes calendar-lanes-"+mode+" calendar-motion-"+motion}>
       <div className="time-ruler"><button data-ui="special-3" className="ruler-head" title="Heute" onClick={()=>setAnchor(today())}>{fromDate(anchor).toLocaleDateString('de-DE',{month:'short'})}</button>
         <div className="ruler-track" style={{height:timelineHeight}}>{times.map((h,i)=><span key={h} style={{top:timelineY(i*heightPerSlot)}}>{String(h).padStart(2,'0')}:00</span>)}<span style={{top:timelineHeight}}>24:00</span>

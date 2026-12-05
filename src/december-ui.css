@@ -6,12 +6,10 @@
   [data-ui='glass-icon']>svg{width:21px;height:21px;stroke:currentColor!important}
   [data-ui='glass-icon']:focus-visible{outline:2px solid var(--ui-accent)!important;outline-offset:3px!important}
   .sidebar-identity>[data-ui='glass-icon']{width:auto!important;height:auto!important;flex:1 1 auto!important;min-width:0!important;justify-content:flex-start!important;gap:8px!important;padding:10px!important;border-radius:16px!important;font:inherit!important}
-  .overview-dashboard-clean>.mlh-utility{position:fixed!important;top:max(14px,env(safe-area-inset-top))!important;right:18px!important;left:auto!important;z-index:90;transition:opacity 180ms ease,transform 180ms ease!important}
-  .overview-dashboard-clean>.mlh-utility.is-scroll-hidden{opacity:0!important;transform:translateY(-65px)!important;pointer-events:none!important}
-  .overview-dashboard-clean>.mlh-utility>.mlh-streak{color:var(--glass-text)!important;background:var(--glass-bg)!important;border:1px solid var(--glass-line)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #ffffff20!important}
-  .overview-dashboard-clean>.mlh-utility>.mlh-streak svg,.overview-dashboard-clean>.mlh-utility>.mlh-streak strong{color:inherit!important;-webkit-text-fill-color:currentColor!important}
-  .dashboard-date-heading{order:1;width:100%;margin:16px 0 20px;padding-right:110px;box-sizing:border-box}
-  .dashboard-date-heading h1{margin:0;font:500 clamp(20px,4.7vw,28px)/1.3 var(--ui-font-family);letter-spacing:-.03em;color:var(--ui-text)}
+  .dashboard-date-heading{order:1;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:8px 0 20px;padding:0!important;box-sizing:border-box}
+  .dashboard-date-heading h1{flex:1;min-width:0;margin:0;font:500 clamp(20px,4.7vw,28px)/1.3 var(--ui-font-family);letter-spacing:-.03em;color:var(--ui-text)}
+  .dashboard-date-heading>.mlh-utility{position:static!important;display:flex!important;flex:0 0 auto!important;width:auto!important;min-height:0!important;margin:0!important;padding:0!important;transition:opacity 180ms ease!important}
+  .dashboard-date-heading>.mlh-utility.is-scroll-hidden{opacity:0!important;pointer-events:none!important}
   .overview-dashboard-clean,.overview-dashboard-clean.has-live-lecture{padding-top:18px!important}
   .overview-dashboard-clean>.overview-attendance{order:2}
   .overview-dashboard-clean>.overview-now-grid{order:3;display:block!important;grid-template-columns:1fr!important}
@@ -26,40 +24,61 @@
   .overview-current-event>span{min-width:0!important}
   .overview-current-event>span>strong{display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;overflow-wrap:anywhere;line-height:1.4!important;padding-bottom:2px}
   [data-ui='action-1'],[data-ui='action-1']>strong{font-family:var(--ui-font-family)!important;font-size:11px!important;font-weight:600!important}
-  .mlh-slider-window .mlh-module-head-simple{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;justify-items:start!important}
+  .mlh-slider-window .mlh-module-head-simple{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;justify-items:start!important;margin-bottom:26px!important}
   #learning-module-score[data-ui='score-caption']{display:block!important;min-width:0!important;width:auto!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ui-muted)!important;font:500 11px/1.5 var(--ui-font-family)!important;cursor:pointer}
   .mlh-fixed-back{display:none!important}
-  [data-ui='select-6']{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--ui-text)!important;font:500 13px/1 var(--ui-font-family)!important;cursor:pointer;min-height:34px}
-  [data-ui='select-6'][aria-pressed='true']{background:var(--ui-selection-bg)!important;color:var(--ui-selection-text)!important;box-shadow:inset 0 -3px 0 var(--ui-accent)!important;font-weight:700!important}
+  [data-ui='select-6']{box-sizing:border-box!important;display:grid!important;place-items:center!important;justify-self:center;align-self:start;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:transparent!important;color:var(--ui-text)!important;font:500 13px/1 var(--ui-font-family)!important;cursor:pointer}
+  [data-ui='select-6'][aria-pressed='true']{background:var(--ui-selection-bg)!important;color:var(--ui-selection-text)!important;box-shadow:none!important;font-weight:700!important}
   [data-ui='select-6']:focus-visible{outline:2px solid var(--ui-accent)!important;outline-offset:2px!important}
-  .calendar-expanded-month{position:relative;overflow:hidden;touch-action:pan-y;border-radius:18px;background:var(--uf-calm-surface)!important;margin:8px 0 12px;padding:12px}
-  .calendar-expanded-month .uf-month-incoming{animation:month-strip-enter 180ms ease both}
-  .calendar-month-strip>header{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
-  .calendar-month-strip>header>strong{flex:1;text-align:center;text-transform:capitalize;font-size:14px;font-weight:550}
-  .calendar-month-strip-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-  .calendar-month-strip-grid>span{text-align:center;font-size:11px;color:var(--ui-muted);padding:5px}
-  .calendar-month-strip-grid>button{height:34px;min-width:0}
-  .calendar-month-strip-grid>.other-month{opacity:.35}
-  .calendar-month-strip-grid>[aria-current='date']:not([aria-pressed='true']){color:var(--ui-accent)!important}
+  .calendar-inline-weeks{--week-row-height:52px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:22px auto;gap:0 5px;padding:8px 0 0;background:var(--uf-calm-page)}
+  .calendar-inline-month{grid-column:1;grid-row:1/span 2;align-self:start;display:grid;justify-items:start;gap:3px;padding:4px 0;border:0;background:transparent;color:var(--ui-text);font-family:var(--ui-font-family);cursor:pointer}
+  .calendar-inline-month strong{font-size:13px;font-weight:600;text-transform:capitalize}.calendar-inline-month span{font-size:10px;color:var(--ui-muted)}
+  .calendar-inline-labels{grid-column:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:11px;color:var(--ui-muted)}
+  .calendar-inline-clip{grid-column:2;height:var(--week-row-height);overflow:hidden;transition:height 340ms cubic-bezier(.22,1,.36,1)}
+  .calendar-inline-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:var(--week-row-height);transform:translateY(calc(-1 * var(--calendar-week-row) * var(--week-row-height)));transition:transform 340ms cubic-bezier(.22,1,.36,1)}
+  .calendar-inline-weeks.is-expanded .calendar-inline-clip{height:calc(var(--calendar-month-rows) * var(--week-row-height))}
+  .calendar-inline-weeks.is-expanded .calendar-inline-grid{transform:translateY(0)}
+  .calendar-inline-day{display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px}
+  .calendar-inline-day.is-other-month>[data-ui='select-6']{color:var(--ui-muted)!important}
+  .calendar-inline-day>[aria-current='date']:not([aria-pressed='true']){color:var(--ui-accent)!important}
+  [data-ui='week-marker']{display:grid;place-items:center;padding:0;width:18px;height:12px;border:0;background:transparent;color:var(--ui-accent);cursor:pointer}
   .calendar-expand-handle{display:flex;width:100%;height:18px;align-items:center;justify-content:center;padding:0;border:0;background:transparent;touch-action:none;cursor:pointer}
   .calendar-expand-handle>span{display:block;width:34px;height:3px;border-radius:999px;background:var(--ui-muted);opacity:.45}
   @media(max-width:720px){
     .mlh-fixed-back{display:inline-flex!important;position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;left:14px!important;z-index:90}
     .mlh-slider-window .mlh-module-head-simple{padding-top:48px}
-    .dashboard-date-heading{margin-top:8px;padding-right:106px;min-height:44px;display:flex;align-items:center}
+    .dashboard-date-heading{min-height:44px}
     .sidebar-identity-text{display:none}
   }
-  /* Every sheet uses the visible viewport, rather than the obscured layout viewport. */
-  .sheet-backdrop,.mlh-overlay,.uf-picker-backdrop,.profile-backdrop,.overview-attendance-overlay{
-    position:fixed!important;inset:auto 0 auto!important;top:var(--dialog-viewport-top,0px)!important;height:var(--dialog-viewport-height,100dvh)!important;max-height:var(--dialog-viewport-height,100dvh)!important;box-sizing:border-box!important;overflow:hidden!important;padding:12px!important;
+  /* Normal dialogs keep their original width, padding and height constraints. */
+  html[data-keyboard-open='true'] :is(.sheet-backdrop,.mlh-overlay,.uf-picker-backdrop,.profile-backdrop,.overview-attendance-overlay){
+    top:var(--dialog-viewport-top)!important;bottom:auto!important;height:var(--dialog-viewport-height)!important;max-height:var(--dialog-viewport-height)!important;box-sizing:border-box!important;
   }
-  .sheet-backdrop>.sheet,.mlh-overlay>.mlh-sheet,.uf-picker-backdrop>.uf-picker-dialog,.profile-backdrop>.profile-panel,.overview-attendance-overlay>.overview-attendance-fullscreen{
-    max-height:calc(var(--dialog-viewport-height,100dvh) - 24px)!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding-block:24px;
+  html[data-keyboard-open='true'] :is(.sheet,.mlh-sheet,.uf-picker-dialog,.profile-panel,.overview-attendance-fullscreen){
+    max-height:calc(var(--dialog-viewport-height) - 32px)!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding-block:24px;
   }
   :is(.sheet,.mlh-sheet,.uf-picker-dialog,.profile-panel) :is(input,textarea,[contenteditable='true']){scroll-margin-block:24px}
+  html[data-keyboard-open='true'] .profile-panel{top:var(--dialog-viewport-top)!important;bottom:auto!important;height:var(--dialog-viewport-height)!important}
   @media(max-width:720px){
-    html[data-keyboard-open='true'] :is(.sheet-backdrop,.mlh-overlay,.uf-picker-backdrop,.profile-backdrop){align-items:flex-end!important;padding-bottom:8px!important}
+    html[data-keyboard-open='true'] :is(.sheet-backdrop,.mlh-overlay,.uf-picker-backdrop,.profile-backdrop){align-items:flex-end!important}
   }
-  @media(prefers-reduced-motion:reduce){.overview-dashboard-clean>.mlh-utility{transition:none!important}.calendar-expanded-month .uf-month-incoming{animation:none!important}}
+  .focus-popover{width:min(340px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box;right:0;left:auto;text-align:left}
+  .focus-module-options{display:grid;gap:4px;max-height:42dvh;overflow-y:auto}
+  .focus-module-options>[data-ui='select-2']{display:grid!important;grid-template-columns:14px minmax(0,1fr) 18px!important;align-items:center!important;gap:9px!important;min-height:42px!important;padding:10px 12px!important;text-align:left!important}
+  .focus-module-options .color-mark,.focus-option-dot{width:8px;height:8px;border-radius:50%;justify-self:center}
+  .focus-option-title{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+  .focus-module-options>[aria-pressed='true']{background:var(--ui-selection-bg)!important;color:var(--ui-selection-text)!important}
+  .focus-display-controls{display:grid;gap:10px;padding:14px 12px 6px;border:0}
+  .focus-display-controls>span{font-size:11px;color:var(--ui-muted)}
+  .focus-display-controls>div,.settings-screen :is(.setting-line,.settings-theme,.settings-sound-row,.settings-ai-inline){display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%;min-width:0;box-sizing:border-box;padding:12px 0!important;border:0!important}
+  .focus-display-controls label,.settings-screen :is(.setting-line,.settings-theme,.settings-sound-row)>span{flex:1;min-width:0;font-size:13px;line-height:1.45}
+  .settings-screen .setting-line :is(strong,small){display:block;line-height:1.45}.settings-screen .setting-line small{margin-top:4px;font-size:11px;color:var(--ui-muted)}
+  .settings-screen :is(.setting-line,.settings-theme)>.uf-picker-trigger{width:45%!important;min-width:120px!important;flex:0 0 45%}
+  .settings-screen .settings-section{width:100%;box-sizing:border-box}
+  .settings-screen .settings-section>h2{font-size:13px;font-weight:600;margin-bottom:8px}
+  .settings-screen :is(.setting-input,.number-setting){display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%;min-width:0;box-sizing:border-box;padding:12px 0!important;border:0!important;background:transparent!important}
+  .settings-screen :is(.setting-input,.number-setting)>input{width:45%!important;min-width:0!important;flex:0 0 45%}
+  .settings-screen :is(.setting-input,.number-setting)>span{min-width:0;font-size:13px;line-height:1.45}
+  .calendar-week-expander{touch-action:pan-y}
+  @media(prefers-reduced-motion:reduce){.dashboard-date-heading>.mlh-utility,.calendar-inline-clip,.calendar-inline-grid{transition:none!important}}
 }
-@keyframes month-strip-enter{from{opacity:.5;transform:translateY(-5px)}to{opacity:1;transform:none}}
