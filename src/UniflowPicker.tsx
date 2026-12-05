@@ -223,7 +223,7 @@ export default function UniflowPicker(props: Props) {
               {Array.from({ length: offset }, (_, n) => <span key={'blank-'+n}/>)}
               {Array.from({ length: dayCount }, (_, n) => {
                 const d = isoDay(y, m, n + 1)
-                return <button data-ui="button-2" key={d} type="button" disabled={(!!min && d < min) || (!!max && d > max)} aria-pressed={draft === d} className={draft === d ? 'selected' : ''} onClick={() => setDraft(d)}>{n + 1}</button>
+                return <button data-ui="select-6" key={d} type="button" disabled={(!!min && d < min) || (!!max && d > max)} aria-pressed={draft === d} className={draft === d ? 'selected' : ''} onClick={() => setDraft(d)}>{n + 1}</button>
               })}
             </div>
           </>}

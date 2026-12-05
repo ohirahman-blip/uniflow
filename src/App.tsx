@@ -2,7 +2,7 @@ import {SemesterAssignment} from './StudyManagement'
 import {useSwipeToDismiss} from './useSwipeToDismiss'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, Clock3, Download, Grip, Info, Plus, LayoutGrid, RotateCcw, Search, Settings2, Trash2, PauseCircle, Upload, X, LogOut, RefreshCw, Layers2, CalendarCheck2, ClipboardList, GraduationCap, PenLine, Sparkles, Star, Focus, ChevronLeft, ChevronRight, House, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, Clock3, Download, Grip, Info, Plus, RotateCcw, Search, Settings2, Trash2, PauseCircle, Upload, X, LogOut, RefreshCw, Layers2, CalendarCheck2, ClipboardList, GraduationCap, PenLine, Sparkles, Star, Focus, ChevronLeft, ChevronRight, House, Users } from 'lucide-react'
 import { acronym, assessmentBaseTitle, assessmentComponentKey, candidateOccurrencesOn, occurrenceAtOrigin, selectedAssessment, setOfferingAttendance, suspendOffering, undoSingleChoice, removeOfferingGroup, findMainForInactive, sameContent, linkedCandidates, chooseOffering, intersects, isAssessment, separateAssessments, addDays, colors, currentSemesterDates, emptyData, examVisibilityEnd, formatDate, fromDate, inferOfferingCategory, loadData, migrateLegacy, minutes, moveOccurrence, occurrencesOn, overlaps, semesterFromStart, semesterNumber, semesterStartsBetween, STORE, timeString, today, uid, upsertAssessment, weekStart, weekday, type Alternative, type Assessment, type AppData, type CalendarView, type CreditGoal, type Degree, type Occurrence, type Offering, type Repeat, type Semester, type StudyModule } from './model'
 import { supabase, signOutApple, sendEmailCode, verifyEmailCode, fetchCatalog, fetchAdminAccounts, isAdmin, cloudSave, cloudLoad, updatePremium, fetchOwnPremium, publishFriendStatus, type UniversityRow, type DegreeCatalogRow, type ModuleCatalogRow, type AccountRow } from './supabase'
 import type { User } from '@supabase/supabase-js'
@@ -11,7 +11,7 @@ import ModuleCoverInput from './ModuleCoverInput'
 import TimeRangeFields from './TimeRangeFields'
 import {timeRangeLabel} from './time-range'
 import { configurePushPreferences } from './push-notifications'
-import CalendarMonthOverview from './CalendarMonthOverview'
+import CalendarMonthStrip from './CalendarMonthStrip'
 import { shiftCalendarMonth } from './calendar-month'
 import {initialCalendarDay,rememberCalendarDay} from './calendar-preferences'
 import { adjacentCalendarPage, alignCalendarStart, datesForCalendarPage, twoDayRail, weekHeaderDates } from './calendar-navigation'
@@ -52,6 +52,7 @@ import './ui-special-controls.css'
 import './ui-controls.css'
 import './module-directory.css'
 import './ui-plan-controls.css'
+import './december-ui.css'
 
 type Page = 'overview' | 'dashboard' | 'calendar' | 'friends' | 'modules' | 'settings' | 'admin'
 const pageFromUrl = (userId?: string): Page => {
@@ -723,6 +724,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   const [anchor,setAnchor]=useState(()=>initialCalendarDay(data,semester,userId))
   useEffect(()=>rememberCalendarDay(userId,semester.id,anchor),[userId,semester.id,anchor])
   const [monthOpen,setMonthOpen]=useState(false)
+  const [monthAnchor,setMonthAnchor]=useState(anchor)
   useLayoutEffect(()=>{
     if(monthOpen)return
     const key='uniflow-calendar-scroll:'+userId+':'+semester.id
@@ -938,16 +940,17 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     // Header and timetable use the same date anchor; retain the weekday.
     setAnchor(current=>addDays(current,direction*7))
   }
-  const onWeekDown=(e:ReactPointerEvent<HTMLDivElement>)=>{
+  const onWeekDown=(e:ReactPointerEvent<HTMLElement>)=>{
     if(e.pointerType==='mouse'&&e.button!==0)return
     if(e.pointerType==='touch'&&e.clientX<=28){weekGesture.current=null;return}
     weekGesture.current={x:e.clientX,y:e.clientY}
   }
-  const onWeekUp=(e:ReactPointerEvent<HTMLDivElement>)=>{
+  const onWeekUp=(e:ReactPointerEvent<HTMLElement>)=>{
     const start=weekGesture.current
     weekGesture.current=null
     if(!start)return
     const dx=e.clientX-start.x,dy=e.clientY-start.y
+    if(dy>45&&dy>Math.abs(dx)*1.3){setMonthAnchor(anchor);setMonthOpen(true);suppressWeekTap.current=Date.now()+450;return}
     if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.3)return
     suppressWeekTap.current=Date.now()+450
     shiftStripWeek(dx<0?1:-1)
@@ -965,11 +968,11 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   }
   const shiftMonth=(direction:-1|1)=>{
     if(monthTimer.current)clearTimeout(monthTimer.current)
-    setMonthTransition({from:anchor,direction:direction>0?'next':'previous'})
-    setAnchor(current=>shiftCalendarMonth(current,direction))
+    setMonthTransition({from:monthAnchor,direction:direction>0?'next':'previous'})
+    setMonthAnchor(current=>shiftCalendarMonth(current,direction))
     monthTimer.current=setTimeout(()=>setMonthTransition(null),370)
   }
-  const onMonthPointerDown=(e:ReactPointerEvent<HTMLDivElement>)=>{
+  const onMonthPointerDown=(e:ReactPointerEvent<HTMLElement>)=>{
     if(e.pointerType==='mouse'&&e.button!==0)return
     monthGesture.current={x:e.clientX,y:e.clientY}
   }
@@ -1151,13 +1154,13 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     <div className="calendar-sticky-header">
     <div className="calendar-compact-toolbar">
       <div className="view-switch" role="group" aria-label="Kalenderansicht">
-        <button data-ui="select-10" className={'calendar-view-count '+(!monthOpen&&mode==='day'?'active':'')} onClick={()=>changeMode('day')} title="1 Tag" aria-label="Ein-Tages-Ansicht"><span className="calendar-view-number" aria-hidden="true">1</span><span className="calendar-view-label" aria-hidden="true">Tag</span></button>
+        <button data-ui="select-10" className={'calendar-view-count '+(mode==='day'?'active':'')} onClick={()=>changeMode('day')} title="1 Tag" aria-label="Ein-Tages-Ansicht"><span className="calendar-view-number" aria-hidden="true">1</span><span className="calendar-view-label" aria-hidden="true">Tag</span></button>
         <button data-ui="select-10" className={'calendar-view-count calendar-view-count-two '+(!monthOpen&&mode==='two'?'active':'')} onClick={()=>changeMode('two')} title="2 Tage" aria-label="Zwei-Tage-Ansicht"><span className="calendar-view-number" aria-hidden="true">2</span><span className="calendar-view-label" aria-hidden="true">Tage</span></button>
         <button data-ui="select-10" className={!monthOpen&&mode==='week'?'active':''} onClick={()=>changeMode('week')} title="Woche" aria-label="Wochenansicht"><CalendarCheck2 size={17}/></button>
-        <button data-ui="select-10" className={monthOpen?'active':''} onClick={()=>setMonthOpen(v=>!v)} title="Monat" aria-label="Monatsansicht für Prüfungen und Hausaufgaben"><LayoutGrid size={17}/></button>
+
       </div>
       <div className="calendar-tools">
-        <button data-ui="button-7" className="calendar-today" onClick={e=>{e.currentTarget.blur();if(monthOpen)setAnchor(today());else chooseStripDate(today())}} title="Zum heutigen Tag">Heute</button>
+        <button data-ui="button-7" className="calendar-today" onClick={e=>{e.currentTarget.blur();chooseStripDate(today());setMonthAnchor(today());setMonthOpen(false)}} title="Zum heutigen Tag">Heute</button>
         <button data-ui="button-7" aria-label="Vorheriger Zeitraum" title="Zurück" onClick={e=>{e.currentTarget.blur();jump(-1)}}><ChevronLeft size={19}/></button>
         <button data-ui="button-7" aria-label="Nächster Zeitraum" title="Weiter" onClick={e=>{e.currentTarget.blur();jump(1)}}><ChevronRight size={19}/></button>
         <div className="quick-task-wrap" ref={taskWrap}><button data-ui="button-7" className="calendar-quick-add" title="Termin, Prüfung oder Abgabe hinzufügen" aria-label="Termin, Prüfung oder Abgabe hinzufügen" aria-expanded={taskMenu} aria-haspopup="menu" onClick={()=>{setFocusOpen(false);setTaskMenu(v=>!v)}}><Plus size={18}/></button>
@@ -1168,9 +1171,9 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
         </div>
       </div>
     </div>
-    {!monthOpen&&<div className={`uf-week-strip uf-week-strip--${mode}`} aria-label="Wochenauswahl" style={{'--uf-days':stripDates.length} as CSSProperties}>
-      <button data-ui="special-3" type="button" className="uf-week-strip-month" onClick={()=>setMonthOpen(true)}
-        title="Monatsübersicht öffnen" aria-label="Monatsübersicht für Prüfungen und Hausaufgaben öffnen">
+    <div className={`uf-week-strip uf-week-strip--${mode}`} aria-label="Wochenauswahl" style={{'--uf-days':stripDates.length} as CSSProperties}>
+      <button data-ui="special-3" type="button" className="uf-week-strip-month" onClick={()=>{setMonthAnchor(anchor);setMonthOpen(value=>!value)}} aria-expanded={monthOpen}
+        title="Monatsleiste" aria-label="Monatsleiste ein- oder ausklappen">
         <strong>{fromDate(displayCalendarStart).toLocaleDateString('de-DE',{month:'short'}).split('.').join('')}</strong>
         <span>{fromDate(displayCalendarStart).toLocaleDateString('de-DE',{year:'2-digit'})}</span>
       </button>
@@ -1213,27 +1216,14 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
           })}
         </div>
       </div>
-    </div>}
+    </div>
+    <button className="calendar-expand-handle" type="button" aria-label="Monatsleiste ein- oder ausklappen" aria-expanded={monthOpen} onPointerDown={e=>{onWeekDown(e);e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={onWeekUp} onPointerCancel={()=>{weekGesture.current=null}} onClick={()=>{if(Date.now()<suppressWeekTap.current)return;setMonthAnchor(anchor);setMonthOpen(value=>!value)}}><span/></button>
     {assessmentDay&&<div className="uf-assessment-picker" role="group" aria-label="Prüfungen und Abgaben an diesem Tag"><header><strong>{formatDate(assessmentDay,{weekday:'short',day:'numeric',month:'short'})}</strong><button data-ui="button-4" aria-label="Auswahl schließen" onClick={()=>setAssessmentDay(null)}><X size={16}/></button></header>{data.assessments.filter(item=>item.semesterId===semester.id&&item.date===assessmentDay&&selectedAssessment(item,data.assessments)&&(!focusModuleId||item.moduleId===focusModuleId)).map(item=><button data-ui="button-2" key={item.id} className={item.completed?'is-completed':''} onClick={()=>{setAssessmentDay(null);onPreviewAssessment(item)}}>{item.type==='exam'?<GraduationCap size={16}/>:<ClipboardList size={16}/>}<span><strong>{item.title}</strong><small>{data.modules.find(module=>module.id===item.moduleId)?.name}{item.from?' · '+item.from:''}</small></span></button>)}</div>}
     </div>
-    {monthOpen?<div className="uf-month-swipe" onPointerDown={onMonthPointerDown}
-      onPointerUp={onMonthPointerUp} onPointerCancel={()=>{monthGesture.current=null}}
-      onClickCapture={e=>{if(Date.now()<suppressMonthTap.current){e.preventDefault();e.stopPropagation()}}}>
-      {monthTransition&&<div className={'uf-month-outgoing uf-month-exit-'+monthTransition.direction}
-        aria-hidden="true" inert>
-        <CalendarMonthOverview anchor={monthTransition.from} semesterId={semester.id}
-          assessments={data.assessments} modules={modules} onBack={()=>{}} onSelectDate={()=>{}}
-          onSelectAssessment={()=>{}}/>
-      </div>}
-      <div key={anchor.slice(0,7)} className={monthTransition?'uf-month-incoming uf-month-enter-'+monthTransition.direction:''}>
-        <CalendarMonthOverview anchor={anchor} semesterId={semester.id}
-          assessments={data.assessments} modules={modules}
-          onBack={()=>setMonthOpen(false)}
-          onSelectDate={date=>{setAnchor(date);setMode('day');setMonthOpen(false)}}
-          onSelectAssessment={onPreviewAssessment}/>
-      </div>
-    </div>
-    :<div className={"calendar-lanes calendar-lanes-"+mode+" calendar-motion-"+motion}>
+    {monthOpen&&<div className="uf-month-swipe calendar-expanded-month" onPointerDown={onMonthPointerDown} onPointerUp={onMonthPointerUp} onPointerCancel={()=>{monthGesture.current=null}} onClickCapture={e=>{if(Date.now()<suppressMonthTap.current){e.preventDefault();e.stopPropagation()}}}>
+      <div key={monthAnchor.slice(0,7)} className={monthTransition?'uf-month-incoming uf-month-enter-'+monthTransition.direction:''}><CalendarMonthStrip month={monthAnchor} selected={anchor} onPrevious={()=>shiftMonth(-1)} onNext={()=>shiftMonth(1)} onClose={()=>setMonthOpen(false)} onSelect={date=>{setFan(null);setAnchor(date);setMode('day');setMonthOpen(false)}}/></div>
+    </div>}
+    {<div className={"calendar-lanes calendar-lanes-"+mode+" calendar-motion-"+motion}>
       <div className="time-ruler"><button data-ui="special-3" className="ruler-head" title="Heute" onClick={()=>setAnchor(today())}>{fromDate(anchor).toLocaleDateString('de-DE',{month:'short'})}</button>
         <div className="ruler-track" style={{height:timelineHeight}}>{times.map((h,i)=><span key={h} style={{top:timelineY(i*heightPerSlot)}}>{String(h).padStart(2,'0')}:00</span>)}<span style={{top:timelineHeight}}>24:00</span>
           {visibleDays(pages[1]).includes(today())&&nowY>=0&&nowY<=height&&<div className="now-ruler-line" style={{top:timelineY(nowY)}} aria-hidden="true"/>}

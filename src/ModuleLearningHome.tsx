@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Target, Archive, BookOpen, CalendarClock, Layers2, ArrowLeft, ArrowRight, BookOpenCheck, Check, ChevronRight, GraduationCap, PenLine, Play, Plus, RotateCcw, Sparkles, Timer, Trash2, X } from 'lucide-react'
 import { dateString, formatDate, selectedAssessment, today, uid, type AppData, type Assessment, type Semester, type StudyModule } from './model'
-import AnimatedScore from './AnimatedScore'
 import {lessonProgressMap} from './lesson-progress'
 import SemesterOverview from './SemesterOverview'
 import type {StudyDayBundle,StudyPlan,StudySchedulePreferences} from './adaptive-study-plan'
@@ -215,11 +214,10 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       <section className="mlh-module-pane mlh-slider-pane" aria-hidden={directoryOpen}>
         <aside ref={node=>setModuleScroller(node,'rail')} onScroll={event=>syncModuleScroll(event.currentTarget,directoryScroll.current)} className="mlh-module-rail mlh-module-rail-fixed" aria-label="Module"><button data-ui="button-4" className="mlh-rail-home" onClick={()=>{setModal(null);setDirectoryOpen(true)}} aria-label="Zurück zur Modulübersicht"><ArrowLeft size={17}/></button>{visible.map(module=><button data-ui="special-5" key={module.id} className={module.id===active.id?'active':''} style={{'--module-color':module.color} as CSSProperties} onClick={()=>switchRail(module.id)} aria-label={module.name} title={module.name}>{module.shortName||module.name.slice(0,3).toUpperCase()}</button>)}</aside>
         <div className={'mlh-home mlh-module-open motion-'+switchDirection+(detailMotion?` is-switching-${detailMotion}`:'')} style={accent}>
-    <button data-ui="button-3" type="button" className="mlh-mobile-directory-back" onClick={()=>{setModal(null);setDirectoryOpen(true)}}><ArrowLeft size={17}/>Module</button>
+    {!directoryOpen&&createPortal(<button data-ui="glass-icon" type="button" className="mlh-fixed-back" aria-label="Zur Modulübersicht" onClick={()=>{setModal(null);setDirectoryOpen(true)}}><ArrowLeft size={20}/></button>,document.body)}
+
     <header className="mlh-module-head mlh-module-head-simple">
-      <h1 id="learning-module-title" key={active.id}>{active.name}</h1><button data-ui="special-4" id="learning-module-score" className="mlh-score clean-score" onClick={() => open('history')} aria-label={`${scoreTotal(data.scoreEvents, active.id)} Punkte, Aktivitäten öffnen`}>
-      <span className="clean-score-value" style={{'--score-digits':scoreTotal(data.scoreEvents,active.id).toLocaleString('de-DE').length} as CSSProperties}><AnimatedScore key={active.id} value={scoreTotal(data.scoreEvents,active.id)} storageKey={`${storageKey}:score:${active.id}`}/></span>
-    </button>
+      <h1 id="learning-module-title" key={active.id}>{active.name}</h1><button data-ui="score-caption" id="learning-module-score" type="button" onClick={()=>open('history')} aria-label={`${scoreTotal(data.scoreEvents,active.id)} Punkte, Aktivitäten öffnen`}>{scoreTotal(data.scoreEvents,active.id).toLocaleString('de-DE')} Punkte</button>
     </header>
 
     <section className={"mlh-focus-card"+(active.coverImage?" has-cover":"")} aria-label="Weiterlernen">

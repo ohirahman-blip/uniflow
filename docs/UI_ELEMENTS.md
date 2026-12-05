@@ -1,5 +1,14 @@
 # UniFlow – Designkatalog
 
+## Stand Dezember
+
+- Dashboard beginnt mit dem Datum. Begrüßung und Vorschau auf nächste Prüfung/Hausaufgabe sind über `SHOW_DASHBOARD_GREETING` und `SHOW_UPCOMING_ASSESSMENTS` deaktiviert, zum späteren Wiederherstellen im Quellcode erhalten. Der Lernplan hat eine eigene Überschrift außerhalb seiner Fläche.
+- `glass-icon`: gemeinsame runde Glasfläche für Einstellungen und Zurück, im dunklen Modus weiß, im hellen Modus dunkle Schrift auf heller Glasfläche. Die Dashboard-Werkzeuge stehen fest und verschwinden nach dem Herunterscrollen; der mobile Zurückbutton in Lernen bleibt sichtbar.
+- `score-caption`: kleine Punktzahl mit dem Zusatz „Punkte“ unter dem Modultitel, in der normalen App-Schrift. Modulaktionen nutzen dieselbe Schriftfamilie.
+- Hauptaktionen verwenden dunkles Grau statt heller weißer Flächen. Kalenderauswahl (`select-6`) hat eine sichtbare graue Fläche und eine zusätzliche Akzentmarkierung am ausgewählten Tag.
+- Gemeinsame Popup-Regel: `keyboard-viewport.ts` liefert Höhe und oberen Rand des sichtbaren Viewports. Portale begrenzen ihre Höhe darauf und bleiben scrollbar; fokussierte Eingaben werden bei Tastaturänderungen in den sichtbaren Bereich gescrollt. Kleine Dialoge behalten ihre natürliche Höhe.
+- Der Stundenplan bleibt immer sichtbar. Die frühere eigenständige Monatsansicht ist aus der Navigation entfernt. Monatsname oder Ziehgriff öffnen die kompakte Monatsleiste; horizontales Wischen und Pfeile wechseln den Monat. Erst die Wahl eines Tages ändert das Stundenplandatum. Prüfungsdaten und Wiederholungsregeln bleiben erhalten.
+
 Jedes native Bedienfeld erhält im JSX eine feste Kennung, beispielsweise `data-ui="button-1"`. Bei zukünftigen Änderungen zuerst den passenden Typ wiederverwenden. Farben, Schrift, Rahmen, Rundung und Interaktion der Standardtypen werden in `src/ui-controls.css` gepflegt; funktionsbezogene Anordnung (Grid, Breite, Abstände zum nächsten Element) bleibt beim jeweiligen Bildschirm. `src/ui-special-controls.css` enthält die übernommenen Designs der besonderen Bedienelemente. `src/module-directory.css` enthält die Kurskarten und Modulfilter samt ihrer responsiven Anordnung.
 
 ## Grunddesign
