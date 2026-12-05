@@ -1,12 +1,13 @@
 import {useSwipeToDismiss} from './useSwipeToDismiss'
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
-import {ArrowLeft,ChevronRight,GraduationCap,Layers2,Plus,Settings,X} from 'lucide-react'
+import {ArrowLeft,ChevronRight,GraduationCap,Layers2,Plus,Settings,UserRound,X} from 'lucide-react'
+import AiConnectionPreparation from './AiConnectionPreparation'
 import UniflowPicker from './UniflowPicker'
 import {semesterNumber,type AppData,type StudyModule} from './model'
-type Section='modules'|'settings'
+type Section='modules'|'settings'|'account'|'study'
 type ModuleSort='semester'|'semester-desc'|'name'
-export default function ProfileOverlay({initialSection='home',data,settings,onClose,onModule,onProfileChange,onCreateModule}:{initialSection?:'home'|'modules';data:AppData;onCreateModule:()=>void;settings:ReactNode;onClose:()=>void;onModule:(module:StudyModule)=>void;onProfileChange:(name:string)=>void}){
+export default function ProfileOverlay({initialSection='home',data,accountSettings,studySettings,onClose,onModule,onProfileChange,onCreateModule}:{initialSection?:'home'|'modules';data:AppData;onCreateModule:()=>void;accountSettings:ReactNode;studySettings:ReactNode;onClose:()=>void;onModule:(module:StudyModule)=>void;onProfileChange:(name:string)=>void}){
   const [section,setSection]=useState<Section>(initialSection==='modules'?'modules':'settings')
   const [moduleStatus,setModuleStatus]=useState<'all'|StudyModule['status']>('all')
   const [moduleSemester,setModuleSemester]=useState('all')
@@ -24,12 +25,13 @@ export default function ProfileOverlay({initialSection='home',data,settings,onCl
       .sort((a,b)=>moduleSort==='name'?a.name.localeCompare(b.name,'de'):compareSemester(a,b))
     return {degree,modules}
   }).filter(group=>group.modules.length),[data.degrees,data.modules,data.semesters,moduleSemester,moduleSort,moduleStatus])
+  useEffect(()=>{panel.current?.querySelector('.profile-body')?.scrollTo({top:0});panel.current?.querySelector<HTMLButtonElement>('header button')?.focus()},[section])
   useSwipeToDismiss(panel,onClose)
   useEffect(()=>{
     const previousFocus=document.activeElement as HTMLElement|null
     panel.current?.querySelector<HTMLButtonElement>('button')?.focus()
     const close=(event:KeyboardEvent)=>{
-      if(document.querySelector('.sheet-backdrop'))return
+      if(document.querySelector('.sheet-backdrop,.uf-picker-backdrop,.module-event-overlay'))return
       if(event.key==='Escape'){event.stopPropagation();onClose()}
       if(event.key==='Tab'&&panel.current){
         const fields=Array.from(panel.current.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')).filter(element=>element.getClientRects().length>0)
@@ -42,9 +44,12 @@ export default function ProfileOverlay({initialSection='home',data,settings,onCl
     const overflow=document.body.style.overflow;document.body.style.overflow='hidden'
     return()=>{window.removeEventListener('keydown',close);document.body.style.overflow=overflow;previousFocus?.focus()}
   },[onClose])
-  return createPortal(<div className="profile-backdrop" onPointerDown={event=>{if(event.target===event.currentTarget)onClose()}}><section ref={panel} className="profile-panel" role="dialog" aria-modal="true" aria-label={section==='modules'?'Module verwalten':'Einstellungen'}>
-    <header>{section==='modules'?<button data-ui="button-4" aria-label="Zurück zu Einstellungen" onClick={()=>setSection('settings')}><ArrowLeft size={20}/></button>:<Settings size={20}/>}<h1>{section==='modules'?'Alle Module':'Einstellungen'}</h1><button data-ui="button-4" aria-label="Einstellungen schließen" onClick={onClose}><X size={20}/></button></header>
-    <div className="profile-body">{section==='settings'&&<section className="settings-section"><h2>Konto & Verwaltung</h2><label className="profile-name"><span>Dein Name</span><input data-ui="field-1" value={data.profile} onChange={event=>onProfileChange(event.target.value)} placeholder="Dein Name"/></label><div className="profile-menu"><button data-ui="special-6" onClick={()=>setSection('modules')}><Layers2 size={20}/><span><strong>Module & Semester verwalten</strong><small>{data.modules.length} Module · dein gesamtes Studium</small></span><ChevronRight size={17}/></button></div></section>}
+  return createPortal(<div className="profile-backdrop" onPointerDown={event=>{if(event.target===event.currentTarget)onClose()}}><section ref={panel} className="profile-panel" role="dialog" aria-modal="true" aria-label={section==='modules'?'Module':section==='account'?'Konto':section==='study'?'Module & Semester':'Einstellungen'}>
+    <header>{section!=='settings'?<button data-ui="glass-icon" type="button" aria-label="Zurück" onClick={()=>setSection(section==='modules'?'study':'settings')}><ArrowLeft size={20}/></button>:<Settings size={20}/>}<h1>{section==='modules'?'Module':section==='account'?'Konto':section==='study'?'Module & Semester':'Einstellungen'}</h1><button data-ui="glass-icon" type="button" aria-label="Einstellungen schließen" onClick={onClose}><X size={20}/></button></header>
+    <div className="profile-body">
+    {section==='settings'&&<nav className="settings-destinations" aria-label="Einstellungsbereiche">{([{id:'account',icon:UserRound,label:'Konto',detail:'Name, Hochschule, Studium und KI'},{id:'study',icon:Layers2,label:'Module & Semester',detail:'Module, Semester, Lernplan und Darstellung'}] as const).map(item=><button data-ui="settings-destination" type="button" key={item.id} onClick={()=>setSection(item.id)}><item.icon size={21}/><span><strong>{item.label}</strong><small>{item.detail}</small></span><ChevronRight size={17}/></button>)}</nav>}
+    {section==='account'&&<><section className="settings-section"><label className="profile-name"><span>Dein Name</span><input data-ui="field-1" value={data.profile} onChange={event=>onProfileChange(event.target.value)} placeholder="Dein Name"/></label></section>{accountSettings}<AiConnectionPreparation/></>}
+    {section==='study'&&<><nav className="settings-destinations" aria-label="Modulverwaltung"><button data-ui="settings-destination" type="button" onClick={()=>setSection('modules')}><Layers2 size={21}/><span><strong>Module</strong><small>{data.modules.length} Module verwalten</small></span><ChevronRight size={17}/></button></nav>{studySettings}</>}
     {section==='modules'&&<div className="profile-modules">
       <div className="profile-module-toolbar">
         <div className="profile-module-filter-row" aria-label="Module sortieren und filtern">
@@ -57,6 +62,6 @@ export default function ProfileOverlay({initialSection='home',data,settings,onCl
       {modulesByDegree.map(({degree,modules})=>{const studyStart=degree.studyStartSemester||data.semesters.filter(item=>item.degreeId===degree.id).map(item=>item.start).sort()[0];return <section key={degree.id}><h2><GraduationCap size={16}/>{degree.name}</h2>{modules.map(module=>{const semesters=module.semesterIds.map(id=>{const semester=data.semesters.find(item=>item.id===id);if(!semester)return null;const number=semesterNumber(studyStart,semester.start);return number?`${number}. Semester · ${semester.name}`:semester.name}).filter((value):value is string=>!!value).join(' · ');return <button data-ui="special-6" key={module.id} onClick={()=>onModule(module)}><span><strong>{module.name}</strong><small>{semesters||'Ohne Semester'} · {module.credits} LP</small><small>{module.status==='passed'?'Bestanden':module.status==='recognized'?'Anerkannt':module.status==='failed'?'Nicht bestanden':module.status==='planned'?'Geplant':'Aktuell'}{module.grade?` · Note ${module.grade}`:''}</small></span></button>})}</section>})}
       {modulesByDegree.length===0&&<p className="profile-modules-empty">Keine Module für diese Auswahl.</p>}
     </div>}
-    {section==='settings'&&settings}</div>
+</div>
   </section></div>,document.body)
 }

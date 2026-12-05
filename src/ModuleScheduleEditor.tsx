@@ -448,7 +448,7 @@ export default function ModuleScheduleEditor({
   const editingGroup=groups.find(group=>group.id===groupEditorId)
   const editingOffering=editingGroup?.offerings.find(item=>item.id===editingSlotId)
   return <div className="screen secondary-screen module-detail-screen module-fast" style={{'--module-accent':module.color,'--mlh-accent':module.color} as CSSProperties}>
-    <button data-ui="button-3" className="text-back module-editor-back" onClick={onBack} aria-label="Zurück"><ArrowLeft size={20}/></button>
+    {createPortal(<button data-ui="glass-icon" type="button" className="module-editor-back" onClick={onBack} aria-label="Zurück"><ArrowLeft size={20}/></button>,document.body)}
     <div className="module-detail-heading module-cover-heading">
       {module.coverImage&&<img src={module.coverImage} alt="" className="module-heading-image"/>}
       <div><h1>{module.name}</h1>{semesterLabel&&<p className="module-semester-label">{semesterLabel}</p>}</div>

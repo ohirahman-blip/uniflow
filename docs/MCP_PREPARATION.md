@@ -2,6 +2,20 @@
 
 This commit prepares an opt-in interface. It is **disabled by default** and does not change sign-in, existing workspace permissions, or workspace saving. No migration is applied automatically.
 
+## Settings preparation
+
+The app now exposes **Settings → Account → Connect your AI** as setup information. It shows the MCP endpoint and explains that no connection is active. It does not collect provider API keys, issue credentials, activate the server, or claim that a chatbot can already save calendar entries.
+
+To finish the connection:
+
+1. Apply `supabase/migrations/20261125_uniflow_mcp_preparation.sql` to the intended Supabase project.
+2. Configure `UNIFLOW_MCP_ALLOWED_ORIGINS` and, only after setup, `UNIFLOW_MCP_ENABLED=true` on Vercel. The existing server-only Supabase variables remain server-only.
+3. Implement scoped connection management in the UI: create a connection, show its new access key once, list connections and revoke access. The prepared `/api/mcp-access` endpoint already verifies the signed-in user for these operations.
+4. Choose the supported sign-in method for each chatbot. Manual Bearer keys only work with clients that support them. Add an OAuth consent flow for clients that require it; compatibility with ChatGPT, dot and other clients has not been established by this preparation screen.
+5. Before enabling writes, implement the existing draft-confirmation and concurrency plan below. Current MCP tools can read selected data or prepare **unsaved** drafts; they cannot save appointments.
+
+No database migration, Vercel variable or deployment setting was changed by the settings redesign.
+
 ## Included
 
 - `POST /api/mcp`: stateless JSON responses over Streamable HTTP. Explicit compatibility baseline: MCP `2025-11-25`, with `2025-06-18` and `2025-03-26` supported. No SSE stream/session is allocated; GET/DELETE on this endpoint return 405.
@@ -25,7 +39,7 @@ Event listing returns the stored series definitions rather than expanded dated o
 2. Keep the existing server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never put the latter in a `VITE_` variable or a chatbot configuration.
 3. Set `UNIFLOW_MCP_ALLOWED_ORIGINS` to the exact trusted web origins, comma separated. Desktop server-to-server requests without an Origin header still require an access key.
 4. Only when ready, set `UNIFLOW_MCP_ENABLED=true`. Leaving it unset or false makes both endpoints return 404. Disabling it immediately stops both endpoints without touching the app login.
-5. Add the first-party connection-management screen. It should list metadata, allow creating scoped connections, show the returned key once, and allow revocation. The HTTP API is prepared; no new settings screen has been exposed yet.
+5. Complete the first-party connection-management screen beyond the setup information now shown in Account. It should list metadata, allow creating scoped connections, show the returned key once, and allow revocation.
 6. Connect a compatible development client with the generated MCP key and `/api/mcp`. Include `Authorization: Bearer <MCP_ACCESS_KEY>`, JSON content type and `Accept: application/json, text/event-stream`. Use the negotiated `MCP-Protocol-Version` on later calls.
 
 Example creation body for `POST /api/mcp-access`, authenticated with the user's existing Supabase session:

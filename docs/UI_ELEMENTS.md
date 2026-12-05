@@ -2,6 +2,12 @@
 
 ## Stand Dezember
 
+- Einstellungen beginnen mit zwei Piktogramm-Kacheln: **Konto** und **Module & Semester**. Konto enthält Name, Studium, Adminbereich (sofern berechtigt), KI-Vorbereitung und Kontodaten. Module & Semester enthält Modulverwaltung, eine kombinierte Semesterliste, LP-Ziel, Lernplan und die übrigen Darstellungs-/Kalenderoptionen. Auswahl und Löschen stehen in derselben Semesterzeile; das ausgewählte Semester hat helle Schrift statt eines Häkchens.
+- In Lernen stehen Titel und Punktzahl rechts neben dem festen Glas-Zurückbutton. Beim Scrollen verschwindet nur die Beschriftung. Die Modulleiste beginnt direkt am oberen Rand, ist dunkler und nutzt eine Glasfläche; bei ausgewählten Zielen werden die Modulfilter zu einer kompakten Icongruppe.
+- Die eingeklappte Kalenderwoche gleitet beim horizontalen Wischen wieder nach links/rechts. Die Animation der Monatsöffnung bleibt davon unabhängig.
+- Während der Bildschirmtastatur wird die Fläche des aktiven Popups mit seiner eigenen Farbe und Breite bis nach unten fortgesetzt. Nach dem Schließen werden die Ergänzung und alle Tastatur-Einschränkungen entfernt.
+- Der Modul-Editor hat einen Glas-Zurückbutton ohne oberen Bannerverlauf. Die Modulangaben verwenden bis zu 820 px Breite und mobil die volle verfügbare Breite mit 8 px Außenabstand. Unter der Bildauswahl in der Schnelleingabe stehen 20 px zusätzlicher Abstand.
+
 - Dashboard beginnt mit dem Datum. Begrüßung und Vorschau auf nächste Prüfung/Hausaufgabe sind über `SHOW_DASHBOARD_GREETING` und `SHOW_UPCOMING_ASSESSMENTS` deaktiviert, zum späteren Wiederherstellen im Quellcode erhalten. Der Lernplan hat eine eigene Überschrift außerhalb seiner Fläche.
 - `glass-icon`: gemeinsame runde Glasfläche für Einstellungen und Zurück, im dunklen Modus weiß, im hellen Modus dunkle Schrift auf heller Glasfläche. Im Dashboard steht nur das Zahnrad rechts neben dem Datum; der mobile Zurückbutton in Lernen bleibt beim Scrollen sichtbar.
 - `score-caption`: kleine Punktzahl mit dem Zusatz „Punkte“ unter dem Modultitel, in der normalen App-Schrift. Modulaktionen nutzen dieselbe Schriftfamilie.

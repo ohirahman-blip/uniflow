@@ -13,6 +13,7 @@ import {timerElapsed,type StudyTimerState} from './study-timer'
 import { numberedLessons, scoreTotal, type NumberedLesson } from './score'
 import type { LearningRating, LearningSession, ScoreEvent, StudyTask } from './learning'
 import { moduleDirectory } from './module-directory'
+import FloatingLearningHeader from './FloatingLearningHeader'
 import {GoalManager,type WorkspaceChange} from './StudyManagement'
 import './module-learning-home.css'
 
@@ -196,7 +197,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
     <div className="mlh-slider-track">
       <section className="mlh-directory mlh-slider-pane" aria-hidden={!directoryOpen}>
         <div ref={node=>setModuleScroller(node,'directory')} onScroll={event=>syncModuleScroll(event.currentTarget,railScroll.current)} className="mlh-directory-scroll">
-          <div className="mlh-directory-toolbar"><div className="mlh-directory-filter" role="group" aria-label="Module anzeigen">
+          <div className={'mlh-directory-toolbar'+(goalsOpen?' has-goals':'')}><div className="mlh-directory-filter" role="group" aria-label="Module anzeigen">
             {(['current','past','planned','all'] as const).map(scope=>{const item=scopes[scope],Icon=item.icon;return <button key={scope} type="button" data-ui="select-9" aria-label={`${item.label}: ${item.modules.length}`} title={item.label} aria-pressed={!goalsOpen&&moduleScope===scope} onClick={()=>{setGoalsOpen(false);setModuleScope(scope);moduleScroll.current=0;directoryScroll.current?.scrollTo({top:0})}}><Icon className="mlh-filter-icon" size={18} aria-hidden="true"/><span className="mlh-filter-label"><span className="mlh-filter-full">{item.label}</span><span className="mlh-filter-short">{item.shortLabel}</span></span><span className="mlh-filter-count" aria-hidden="true">{item.modules.length}</span></button>})}
 
           </div>
@@ -214,12 +215,8 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       <section className="mlh-module-pane mlh-slider-pane" aria-hidden={directoryOpen}>
         <aside ref={node=>setModuleScroller(node,'rail')} onScroll={event=>syncModuleScroll(event.currentTarget,directoryScroll.current)} className="mlh-module-rail mlh-module-rail-fixed" aria-label="Module"><button data-ui="button-4" className="mlh-rail-home" onClick={()=>{setModal(null);setDirectoryOpen(true)}} aria-label="Zurück zur Modulübersicht"><ArrowLeft size={17}/></button>{visible.map(module=><button data-ui="special-5" key={module.id} className={module.id===active.id?'active':''} style={{'--module-color':module.color} as CSSProperties} onClick={()=>switchRail(module.id)} aria-label={module.name} title={module.name}>{module.shortName||module.name.slice(0,3).toUpperCase()}</button>)}</aside>
         <div className={'mlh-home mlh-module-open motion-'+switchDirection+(detailMotion?` is-switching-${detailMotion}`:'')} style={accent}>
-    {!directoryOpen&&createPortal(<button data-ui="glass-icon" type="button" className="mlh-fixed-back" aria-label="Zur Modulübersicht" onClick={()=>{setModal(null);setDirectoryOpen(true)}}><ArrowLeft size={20}/></button>,document.body)}
-
-    <header className="mlh-module-head mlh-module-head-simple">
-      <h1 id="learning-module-title" key={active.id}>{active.name}</h1><button data-ui="score-caption" id="learning-module-score" type="button" onClick={()=>open('history')} aria-label={`${scoreTotal(data.scoreEvents,active.id)} Punkte, Aktivitäten öffnen`}>{scoreTotal(data.scoreEvents,active.id).toLocaleString('de-DE')} Punkte</button>
-    </header>
-
+    {!directoryOpen&&<FloatingLearningHeader moduleId={active.id} title={active.name} points={scoreTotal(data.scoreEvents,active.id)} onBack={()=>{setModal(null);setDirectoryOpen(true)}} onHistory={()=>open('history')}/>}
+    <div className="learning-head-spacer" aria-hidden="true"/>
     <section className={"mlh-focus-card"+(active.coverImage?" has-cover":"")} aria-label="Weiterlernen">
       {active.coverImage&&<img className="mlh-focus-image" src={active.coverImage} alt=""/>}
       <div className="mlh-focus-copy"><span>Weiterlernen</span><h2>{focusTitle}</h2><p>{nextStudyBundle?`${focusMinutes} Min. · ${formatDate(nextStudyBundle.date,{weekday:'short',day:'numeric',month:'short'})}`:`${focusMinutes} Min. · direkt einsteigen`}</p></div>
