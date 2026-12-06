@@ -800,6 +800,28 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     return()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',esc,true)}
   },[walletContext])
   const [fanChoice,setFanChoice] = useState<'replace'|'both'|null>(null)
+  // Reveal the expanded appointment after its layout settles, keeping both
+  // the sticky date strip and the fixed mobile navigation clear of the card.
+  useEffect(()=>{
+    if(!fan)return
+    let frame=0
+    const reveal=()=>{
+      const element=walletRef.current
+      if(!element)return
+      const viewport=window.visualViewport
+      const viewportTop=viewport?.offsetTop||0
+      const viewportBottom=viewportTop+(viewport?.height||window.innerHeight)
+      const header=element.closest('.calendar-page')?.querySelector('.calendar-sticky-header')?.getBoundingClientRect()
+      const navigation=document.querySelector('.mobile-navigation')?.getBoundingClientRect()
+      const top=Math.max(viewportTop+16,(header?.bottom||0)+12)
+      const bottom=Math.min(viewportBottom,navigation?.height?navigation.top:viewportBottom)-16
+      const rect=element.getBoundingClientRect()
+      const delta=rect.height>bottom-top||rect.top<top?rect.top-top:Math.max(0,rect.bottom-bottom)
+      if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    }
+    frame=window.requestAnimationFrame(()=>{frame=window.requestAnimationFrame(reveal)})
+    return()=>window.cancelAnimationFrame(frame)
+  },[fan?.openedAt,fanPicked?.key,fanChoice,walletHeight,monthOpen])
   const fanBoth=fanChoice==='both'
   const lastCardTap=useRef<{key:string;at:number}|null>(null)
   const openFan=(occ:Occurrence)=>{
@@ -1325,6 +1347,7 @@ export default function App() {
   const [pageDirection,setPageDirection]=useState<'forward'|'backward'>('forward')
   const [ratingDraftAttended,setRatingDraftAttended]=useState(true)
   const [activeLearningModuleId,setActiveLearningModuleId]=useState('')
+  const [learningEntry,setLearningEntry]=useState<{directoryRequest:number;moduleId?:string}>({directoryRequest:0})
   const [ratingDraftValue,setRatingDraftValue]=useState<LearningRating|undefined>()
   const pageHistory=useRef<Page[]>([])
   const navigatePage=(next:Page,remember=true)=>{
@@ -1343,6 +1366,13 @@ export default function App() {
     else location.searchParams.set('page', next)
     window.history.replaceState(null, '', location)
     window.scrollTo(0,0)
+  }
+  const navigateFromTab=(next:Page)=>{
+    if(next==='dashboard'){
+      setLearningEntry(previous=>({directoryRequest:previous.directoryRequest+1}))
+      setRequestedStudyBundle(null)
+    }
+    navigatePage(next)
   }
   const closeModuleEditor=()=>{
     const target=moduleReturn.current
@@ -1855,7 +1885,7 @@ export default function App() {
         <div className="setting-line"><span><strong>Feedback nach Terminen</strong><small>Fragt nach dem Ende einer Veranstaltung kurz nach.</small></span><button data-ui="select-4" type="button" role="switch" aria-checked={data.notificationPreferences?.lessonFeedback||false} className={'settings-switch'+(data.notificationPreferences?.lessonFeedback?' is-on':'')} onClick={()=>void setNotificationPreference(!(data.notificationPreferences?.lessonFeedback||false))}><span/></button></div>
         <p className="quiet-copy">Auf iPhone und iPad funktioniert Push, wenn uniflow zum Home-Bildschirm hinzugefügt wurde.</p>
       </section></div>)}
-  return <div className="app-root"><div className="app-desktop-side"><div className="brand-side"><BrandMark premium={premium} page={page}/></div><nav>{([{id:'overview' as const,title:'Dashboard',icon:House}, { id: 'dashboard' as const, title: 'Lernen', icon: Layers2 }, { id: 'calendar' as const, title: 'Stundenplan', icon: CalendarDays }, {id:'friends' as const,title:'Freunde',icon:Users}, ...(admin ? [{ id:'admin' as const, title:'Admin', icon:Settings2 }] : [])] as const).map(n => <button data-ui="special-5" key={n.id} className={page === n.id ? 'active' : ''} onClick={() => navigatePage(n.id)}><span className="nav-icon-wrap"><n.icon size={19} /></span>{n.title}</button>)}</nav><div className="sidebar-profile"><StudyUtilities days={data.streakDays} name={data.profile} degree={degree?.name||'Dein Studium'} onProfile={()=>setProfileOpen(true)} onStreak={()=>setStreakCelebration(streakCount(data.streakDays))}/></div></div>
+  return <div className="app-root"><div className="app-desktop-side"><div className="brand-side"><BrandMark premium={premium} page={page}/></div><nav>{([{id:'overview' as const,title:'Dashboard',icon:House}, { id: 'dashboard' as const, title: 'Lernen', icon: Layers2 }, { id: 'calendar' as const, title: 'Stundenplan', icon: CalendarDays }, {id:'friends' as const,title:'Freunde',icon:Users}, ...(admin ? [{ id:'admin' as const, title:'Admin', icon:Settings2 }] : [])] as const).map(n => <button data-ui="special-5" key={n.id} className={page === n.id ? 'active' : ''} onClick={() => navigateFromTab(n.id)}><span className="nav-icon-wrap"><n.icon size={19} /></span>{n.title}</button>)}</nav><div className="sidebar-profile"><StudyUtilities days={data.streakDays} name={data.profile} degree={degree?.name||'Dein Studium'} onProfile={()=>setProfileOpen(true)} onStreak={()=>setStreakCelebration(streakCount(data.streakDays))}/></div></div>
     <div className="app-main">{page!=='dashboard'&&page!=='overview'&&page!=='friends'&&!(page==='modules'&&selectedModuleId)&&<header className="app-top"><button data-ui="special-5" className="app-brand" onClick={() => navigatePage('dashboard')}><BrandMark premium={premium} page={page}/></button></header>}
       <div key={page} className={"uf-page-stage uf-page-"+page+" uf-page-enter-"+pageDirection}>
       {page==='overview'&&<OverviewDashboard studyPlan={deterministicPlan} onStudyPlan={bundle=>{
@@ -1864,10 +1894,11 @@ export default function App() {
         if(!semesterId){note('Bitte ordne dem Modul zuerst ein Semester zu.');return}
         if(semesterId!==data.activeSemesterId)mutate(workspace=>({...workspace,activeSemesterId:semesterId}))
         setRequestedStudyBundle(bundle);navigatePage('dashboard')
-      }} data={data} advice={ai.advice} aiEnabled={premium&&ai.consent} aiWorking={ai.working} aiError={ai.errorMessage} aiGeneratedAt={ai.generatedAt} aiStale={ai.isStale} onTimerChange={studyTimer=>mutate(workspace=>({...workspace,studyTimer}))} onSession={saveLearningSession} onProfile={()=>setProfileOpen(true)} onStreak={()=>setStreakCelebration(streakCount(data.streakDays))} onAddTask={addStudyTask} onToggleTask={toggleStudyTask} onDeleteTask={deleteStudyTask} onGoal={goal=>mutate(d=>({...d,dailyScoreGoal:goal}))} onAssessment={item=>setPreviewAssessmentId(item.id)} onLearning={moduleId=>{if(moduleId)setActiveLearningModuleId(moduleId);navigatePage('dashboard')}}
+      }} data={data} advice={ai.advice} aiEnabled={premium&&ai.consent} aiWorking={ai.working} aiError={ai.errorMessage} aiGeneratedAt={ai.generatedAt} aiStale={ai.isStale} onTimerChange={studyTimer=>mutate(workspace=>({...workspace,studyTimer}))} onSession={saveLearningSession} onProfile={()=>setProfileOpen(true)} onStreak={()=>setStreakCelebration(streakCount(data.streakDays))} onAddTask={addStudyTask} onToggleTask={toggleStudyTask} onDeleteTask={deleteStudyTask} onGoal={goal=>mutate(d=>({...d,dailyScoreGoal:goal}))} onAssessment={item=>setPreviewAssessmentId(item.id)} onLearning={moduleId=>{setLearningEntry(previous=>({...previous,moduleId}));if(moduleId)setActiveLearningModuleId(moduleId);navigatePage('dashboard')}}
         onNavigate={destination=>navigatePage(destination)}
         onLiveCheckin={saveLiveCheckin}/>}
       {page === 'dashboard' && <ModuleLearningHome onMutate={mutate} requestedStudyBundle={requestedStudyBundle} onStudyBundleOpened={consumeStudyBundle} studyPlan={deterministicPlan} onStudyScheduleChange={studySchedule=>mutate(workspace=>({...workspace,studySchedule}))} data={data} semester={semester} modules={semesterModules}
+        initialModuleId={learningEntry.moduleId} directoryRequest={learningEntry.directoryRequest}
         currentModuleId={activeLearningModuleId||currentModuleId}
         onPreviewAssessment={item=>setPreviewAssessmentId(item.id)}
         onAddAssessment={(type,moduleId)=>{if(!semester)return;const end=type==='exam'?examVisibilityEnd(semester):semester.end;const base=today()<semester.start?semester.start:today()>end?end:today();setAssessmentDraft({date:base,from:'10:00',to:'12:00',type,moduleId})}}
@@ -1882,7 +1913,7 @@ export default function App() {
         onUpdateSession={updateLearningSession}
         storageKey={'uniflow-last-module:'+user.id} onDeleteTask={deleteStudyTask} onDeleteActivity={deleteActivity}
         onAddTask={addStudyTask} onToggleTask={toggleStudyTask} onSession={saveLearningSession} onLearnContent={saveLearnedContent}
-        onEditModule={moduleId=>{moduleReturn.current={page,profile:false};setSelectedModuleId(moduleId);navigatePage('modules')}} onCreateModule={()=>{setNewModuleStatus('current');setNewModuleSemesterIds([]);setNewModule(true)}} />}
+        onEditModule={moduleId=>{setLearningEntry(previous=>({...previous,moduleId}));moduleReturn.current={page,profile:false};setSelectedModuleId(moduleId);navigatePage('modules')}} onCreateModule={()=>{setNewModuleStatus('current');setNewModuleSemesterIds([]);setNewModule(true)}} />}
       {page === 'calendar' && <div className="screen screen-calendar">{semester ? <Calendar key={user.id+':'+semester.id} data={data} semester={semester} modules={semesterModules} userId={user.id} focusModuleId={focusModuleId} onFocusChange={setFocusModuleId} onCalendarPreferencesChange={calendarPreferences=>mutate(workspace=>({...workspace,calendarPreferences}))} onNew={slot=>{if(isAssessment(slot.category||''))setAssessmentDraft({...slot,type:/klausur|prüfung|exam/i.test(slot.category||'')?'exam':'homework'});else setEntry(slot)}} onEditOccurrence={setEditingOffering} onRateOccurrence={openRatingOccurrence} onPreviewAssessment={item=>setPreviewAssessmentId(item.id)} onSelectGroup={(source,target,scope,both)=>{undoOfferings.current=data.offerings;mutate(d=>({...d,offerings:source?chooseOffering(d.offerings,source,target,scope,both):setOfferingAttendance(d.offerings,target,scope,true)}));note(both?'Beide Gruppen bleiben eingeplant.':'Besuchsauswahl aktualisiert.')}} onSuspendVisit={(occ,scope)=>{undoOfferings.current=data.offerings;mutate(d=>({...d,offerings:suspendOffering(d.offerings,occ,scope)}));note('Besuch ausgesetzt. Die Gruppe bleibt erhalten.')}} onCancelVisit={occ=>{undoOfferings.current=data.offerings;mutate(d=>({...d,offerings:d.offerings.map(item=>item.id===occ.offering.id?{...item,overrides:{...(item.overrides||{}),[occ.origin]:{date:occ.origin,from:occ.from,to:occ.to,cancelled:true,scope:'single',reason:'removal'}}}:item)}));note('Termin fällt ohne Ersatz aus.')}} onRestoreVisit={occ=>{undoOfferings.current=data.offerings;mutate(d=>({...d,offerings:undoSingleChoice(d.offerings,occ)}));note('Einmalige Auswahl zurückgenommen.')}} onRequestDeleteOccurrence={occ=>setDeleteProposal({occ,date:occ.date,from:occ.from,to:occ.to})} onOfferingsChange={offers => { undoOfferings.current = data.offerings; mutate(d => ({ ...d, offerings: offers })) }} onNotice={note} /> : <div className="page-blank"><h1>Dein Stundenplan</h1><p>Erstelle zuerst ein Semester in den Einstellungen.</p><button data-ui="button-1" className="primary-action" onClick={() => navigatePage('settings')}>Einstellungen</button></div>}</div>}
       {page === 'modules' && selectedModuleId && data.modules.some(m=>m.id===selectedModuleId) && <ModuleScheduleEditor
         key={selectedModuleId}
@@ -1947,7 +1978,7 @@ export default function App() {
 
       </div>
     </div>
-    <nav className="mobile-navigation" aria-label="Hauptnavigation" style={{'--nav-position':page==='overview'?1/8:page==='dashboard'?3/8:page==='calendar'?5/8:7/8,'--nav-highlight':(['overview','dashboard','calendar','friends'] as Page[]).includes(page)?1:0} as CSSProperties}><span className="mobile-nav-indicator" aria-hidden="true"/>{([{id:'overview' as const,name:'Dashboard',icon:House}, { id: 'dashboard' as const, name: 'Lernen', icon: Layers2 }, { id: 'calendar' as const, name: 'Plan', icon: CalendarDays },{id:'friends' as const,name:'Freunde',icon:Users}] as const).map(item => <button data-ui="special-5" key={item.id} className={page === item.id ? 'active' : ''} aria-current={page===item.id?'page':undefined} onClick={() => navigatePage(item.id)}><span className="nav-icon-wrap"><item.icon size={21} /></span><span>{item.name}</span></button>)}</nav>
+    <nav className="mobile-navigation" aria-label="Hauptnavigation" style={{'--nav-position':page==='overview'?1/8:page==='dashboard'?3/8:page==='calendar'?5/8:7/8,'--nav-highlight':(['overview','dashboard','calendar','friends'] as Page[]).includes(page)?1:0} as CSSProperties}><span className="mobile-nav-indicator" aria-hidden="true"/>{([{id:'overview' as const,name:'Dashboard',icon:House}, { id: 'dashboard' as const, name: 'Lernen', icon: Layers2 }, { id: 'calendar' as const, name: 'Plan', icon: CalendarDays },{id:'friends' as const,name:'Freunde',icon:Users}] as const).map(item => <button data-ui="special-5" key={item.id} className={page === item.id ? 'active' : ''} aria-current={page===item.id?'page':undefined} onClick={() => navigateFromTab(item.id)}><span className="nav-icon-wrap"><item.icon size={21} /></span><span>{item.name}</span></button>)}</nav>
     {profileOpen&&<ProfileOverlay initialSection={profileSection} data={data} onCreateModule={()=>{setNewModuleStatus('planned');setNewModuleSemesterIds([]);setNewModule(true)}} accountSettings={settingsContent.account} studySettings={settingsContent.study} onClose={closeProfile} onProfileChange={name=>mutate(d=>({...d,profile:name}))} onModule={module=>{moduleReturn.current={page:page==='modules'?'dashboard':page,profile:true};mutate(d=>({...d,activeDegreeId:module.degreeId,activeSemesterId:d.semesters.find(item=>item.id===d.activeSemesterId&&item.degreeId===module.degreeId)?.id||d.semesters.find(item=>item.degreeId===module.degreeId&&item.start<=today()&&item.end>=today())?.id||d.semesters.find(item=>item.degreeId===module.degreeId)?.id||d.activeSemesterId}));setSelectedModuleId(module.id);navigatePage('modules')}}/>}
     {learningRewards[0]&&<LearningRewardCelebration key={learningRewards[0].id} reward={learningRewards[0]} moduleName={data.modules.find(module=>module.id===learningRewards[0].moduleId)?.name||'Dein Lernfortschritt'} color={data.modules.find(module=>module.id===learningRewards[0].moduleId)?.color||'#a5d9bb'} soundEnabled={data.soundEffects!==false} onClose={closeLearningReward}/>}
     {learningRewards.length===0&&streakCelebration!==null&&<StreakCelebration soundEnabled={data.soundEffects!==false} count={streakCelebration} onClose={closeStreak}/>}

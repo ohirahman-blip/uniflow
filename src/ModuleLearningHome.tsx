@@ -32,6 +32,8 @@ type Props = {
   onDeleteActivity: (events: ScoreEvent[]) => void
   storageKey: string
   currentModuleId?:string
+  initialModuleId?:string
+  directoryRequest:number
   onPreviewAssessment:(exam:Assessment)=>void
   onAddAssessment:(type:'exam'|'homework',moduleId:string)=>void
   onToggleHomework:(homework:Assessment)=>void
@@ -96,16 +98,17 @@ function ActivityHistory({ events, tasks, sessions, onEditSession, onToggleTask,
 }
 
 
-export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onStudyBundleOpened,onStudyScheduleChange,data,onMutate, semester: selectedSemester, modules, onAddTask, onToggleTask, onDeleteTask, onDeleteActivity, storageKey, currentModuleId, onPreviewAssessment, onAddAssessment, onToggleHomework, onActiveModuleChange, onSession, onTimerChange, onUpdateSession, onLearnContent, onEditModule, onCreateModule }: Props) {
+export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onStudyBundleOpened,onStudyScheduleChange,data,onMutate, semester: selectedSemester, modules, onAddTask, onToggleTask, onDeleteTask, onDeleteActivity, storageKey, currentModuleId, initialModuleId, directoryRequest, onPreviewAssessment, onAddAssessment, onToggleHomework, onActiveModuleChange, onSession, onTimerChange, onUpdateSession, onLearnContent, onEditModule, onCreateModule }: Props) {
   const {all:available,current:currentModules,past:pastModules,planned:plannedModules,groups,isPlanned}=moduleDirectory(data,modules,selectedSemester)
   const currentIds = new Set(currentModules.map(module=>module.id))
   const scopeFor=(id:string):'current'|'past'|'planned'|'all'=>currentIds.has(id)?'current':plannedModules.some(module=>module.id===id)?'planned':pastModules.some(module=>module.id===id)?'past':'all'
-  const [selectedModule, setSelectedModule] = useState(()=>{if(currentModuleId)return currentModuleId;try{return localStorage.getItem(storageKey)||''}catch{return ''}})
-  const [moduleScope,setModuleScope]=useState<'current'|'past'|'planned'|'all'>(()=>selectedModule?scopeFor(selectedModule):'current')
+  const [selectedModule, setSelectedModule] = useState(()=>{if(initialModuleId||currentModuleId)return initialModuleId||currentModuleId||'';try{return localStorage.getItem(storageKey)||''}catch{return ''}})
+  const [moduleScope,setModuleScope]=useState<'current'|'past'|'planned'|'all'>('all')
   const [goalsOpen,setGoalsOpen]=useState(false)
   const scopes={current:{label:'Aktuelle Module',shortLabel:'Aktuell',icon:BookOpen,modules:currentModules},past:{label:'Vergangene Module',shortLabel:'Vergangen',icon:Archive,modules:pastModules},planned:{label:'Geplante Module',shortLabel:'Geplant',icon:CalendarClock,modules:plannedModules},all:{label:'Alle Module',shortLabel:'Alle',icon:Layers2,modules:available}}
   const visible=scopes[moduleScope].modules
-  const [directoryOpen,setDirectoryOpen]=useState(()=>{if(currentModuleId)return false;try{return !localStorage.getItem(storageKey)}catch{return true}}),[openingModule,setOpeningModule]=useState('')
+  const [directoryOpen,setDirectoryOpen]=useState(!initialModuleId),[openingModule,setOpeningModule]=useState('')
+  const previousDirectoryRequest=useRef(directoryRequest)
   const [detailMotion,setDetailMotion]=useState<'out'|'in'|''>('')
   const [switchDirection,setSwitchDirection]=useState<'up'|'down'>('down')
   const moduleScroll=useRef(0)
@@ -122,6 +125,12 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   const [selectedLessons, setSelectedLessons] = useState<string[]>([])
   const [taskTitle, setTaskTitle] = useState('')
   const [taskDate, setTaskDate] = useState('')
+  useEffect(()=>{
+    if(previousDirectoryRequest.current===directoryRequest)return
+    previousDirectoryRequest.current=directoryRequest
+    setDirectoryOpen(true);setModuleScope('all');setGoalsOpen(false);setModal(null)
+    moduleScroll.current=0;directoryScroll.current?.scrollTo({top:0})
+  },[directoryRequest])
   const safeIndex = Math.max(0, visible.findIndex(module=>module.id===selectedModule))
   const active = available.find(module=>module.id===selectedModule)||visible[0]||available[0]
   const semester = active?.semesterIds.includes(selectedSemester?.id||'')?selectedSemester:data.semesters.filter(item=>active?.semesterIds.includes(item.id)).sort((a,b)=>b.start.localeCompare(a.start))[0]||selectedSemester

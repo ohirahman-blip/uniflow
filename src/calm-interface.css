@@ -2,14 +2,19 @@
    This file deliberately loads last so older feature styles cannot split the
    calendar, friends and editor surfaces into different visual systems. */
 :root{
+  --charcoal:#595959ff;
+  --grey:#7f7f7fff;
+  --silver:#a5a5a5ff;
+  --silver-2:#ccccccff;
+  --white-smoke:#f2f2f2ff;
   --uf-grey:#141414;
-  --uf-calm-page:#0b0b0c;
-  --uf-calm-surface:#151517;
-  --uf-calm-surface-strong:#1b1b1e;
-  --uf-calm-control:#232327;
-  --uf-calm-hover:#2a2a2f;
-  --uf-calm-text:#f4f4f5;
-  --uf-calm-muted:#929299;
+  --uf-calm-page:color-mix(in srgb,var(--white-smoke) 5%,black);
+  --uf-calm-surface:color-mix(in srgb,var(--white-smoke) 9%,black);
+  --uf-calm-surface-strong:color-mix(in srgb,var(--white-smoke) 11%,black);
+  --uf-calm-control:color-mix(in srgb,var(--white-smoke) 14%,black);
+  --uf-calm-hover:color-mix(in srgb,var(--white-smoke) 18%,black);
+  --uf-calm-text:var(--white-smoke);
+  --uf-calm-muted:var(--silver);
   --uf-calm-line:#ffffff0d;
   --uf-calm-control-line:#ffffff16;
   --uf-calm-radius-xl:28px;
@@ -20,12 +25,12 @@
 }
 html[data-theme='light']{
   --uf-calm-page:#fff;
-  --uf-calm-surface:#f4f4f6;
-  --uf-calm-surface-strong:#ececef;
-  --uf-calm-control:#ededf0;
-  --uf-calm-hover:#e4e4e8;
-  --uf-calm-text:#202126;
-  --uf-calm-muted:#6d6e75;
+  --uf-calm-surface:var(--white-smoke);
+  --uf-calm-surface-strong:color-mix(in srgb,var(--white-smoke) 80%,var(--silver-2));
+  --uf-calm-control:color-mix(in srgb,var(--white-smoke) 70%,var(--silver-2));
+  --uf-calm-hover:color-mix(in srgb,var(--white-smoke) 50%,var(--silver-2));
+  --uf-calm-text:color-mix(in srgb,var(--charcoal) 60%,black);
+  --uf-calm-muted:var(--charcoal);
   --uf-calm-line:#2021260d;
   --uf-calm-control-line:#2021261a;
 }

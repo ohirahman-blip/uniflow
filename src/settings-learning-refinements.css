@@ -1,23 +1,43 @@
 @layer uniflow-controls {
-  :root{--toolbar-glass:#17171ce6}
-  html[data-theme='light']{--toolbar-glass:#e8e8edf0}
-  .learning-fixed-header{position:fixed;z-index:90;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;gap:12px;pointer-events:none}
+  :root{--toolbar-glass:color-mix(in srgb,var(--uf-calm-page) 92%,transparent)}
+  html[data-theme='light']{--toolbar-glass:color-mix(in srgb,var(--silver-2) 85%,transparent)}
+  .learning-fixed-header{position:fixed;z-index:90;top:var(--page-header-top);left:14px;right:14px;display:flex;align-items:center;gap:12px;pointer-events:none}
   .learning-fixed-header>button,.learning-fixed-copy{pointer-events:auto}
   .learning-fixed-copy{min-width:0;flex:1;transition:opacity 180ms ease,transform 180ms ease}
   .learning-fixed-copy.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
   .learning-fixed-copy h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:550 21px/1.2 var(--ui-font-family);letter-spacing:-.03em;color:var(--ui-text)}
   .learning-head-spacer{height:54px;margin-bottom:16px;flex-shrink:0}
   .mlh-module-rail .mlh-rail-home{visibility:hidden}
-  @media(min-width:721px){.learning-fixed-header{left:calc(225px + 12px);right:24px;top:20px}}
-  .mlh-slider-window .mlh-directory-scroll{top:0!important;padding-top:0!important}
-  .mlh-directory-toolbar{margin-top:0!important}
+  @media(min-width:721px){.learning-fixed-header{left:calc(225px + 12px);right:24px}}
+  .mlh-slider-window .mlh-directory-scroll{top:0!important;padding-top:var(--page-header-top)!important}
+  .mlh-slider-window .mlh-module-open{padding-top:var(--page-header-top)!important}
+  .mlh-directory-toolbar{margin-top:0!important;align-items:stretch!important}
   .mlh-directory-filter,.mlh-directory-toolbar>[data-ui='button-10']{background:var(--toolbar-glass)!important;border:1px solid var(--glass-line)!important;box-shadow:inset 0 1px 0 #ffffff09!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
   .mlh-directory-filter>[aria-pressed='true'],.mlh-directory-toolbar>[data-ui='button-10'][aria-pressed='true']{background:var(--uf-calm-hover)!important;color:var(--ui-text)!important}
-  .mlh-directory-toolbar.has-goals .mlh-directory-filter{flex:0 0 auto!important;gap:0!important;width:auto!important}
-  .mlh-directory-toolbar.has-goals .mlh-directory-filter>button{flex:0 0 32px!important;width:32px!important;padding:7px!important;gap:0!important}
-  .mlh-directory-toolbar.has-goals :is(.mlh-filter-label,.mlh-filter-count){display:none!important}
-  .mlh-directory-toolbar.has-goals>[data-ui='button-10']{flex:1 1 auto!important;width:auto!important;border-radius:999px!important;justify-content:center!important;gap:8px!important}
-  .mlh-directory-toolbar.has-goals>[data-ui='button-10']>span{display:block!important;max-width:none!important;opacity:1!important}
+  /* Keep labels mounted and use numeric flex bases in both states so the
+     goals tab grows continuously while the module filters fold into icons. */
+  .mlh-directory-toolbar .mlh-directory-filter{flex:1 1 0px!important;width:auto!important;overflow:hidden;transition:flex-grow 340ms ease,flex-basis 340ms ease,gap 340ms ease!important}
+  .mlh-directory-toolbar .mlh-directory-filter>[data-ui='select-9']{box-sizing:border-box;flex:1 1 0px!important;overflow:hidden;transition:flex-grow 340ms ease,flex-basis 340ms ease,gap 340ms ease,padding 340ms ease,background-color 180ms ease,color 180ms ease!important}
+  .mlh-directory-toolbar .mlh-filter-label{display:block!important;max-width:180px;opacity:1;transition:max-width 340ms ease,opacity 180ms ease!important}
+  .mlh-directory-toolbar .mlh-filter-count{max-width:30px;overflow:hidden;transition:max-width 340ms ease,opacity 180ms ease!important}
+  .mlh-directory-toolbar>[data-ui='button-10']{box-sizing:border-box;flex:0 0 100px!important;width:auto!important;min-width:0!important;height:auto!important;min-height:42px!important;overflow:hidden;justify-content:center!important;border-radius:999px!important;transition:flex-grow 340ms ease,flex-basis 340ms ease,gap 340ms ease,padding 340ms ease,background-color 180ms ease!important}
+  .mlh-directory-toolbar>[data-ui='button-10']>svg{flex-shrink:0}
+  .mlh-directory-toolbar>[data-ui='button-10']>span{display:block!important;max-width:60px;opacity:1;overflow:hidden;transition:max-width 340ms ease,opacity 180ms ease!important}
+  .mlh-directory-toolbar.has-goals .mlh-directory-filter{flex:0 0 136px!important;gap:0!important}
+  .mlh-directory-toolbar.has-goals .mlh-directory-filter>[data-ui='select-9']{flex:0 0 32px!important;padding:7px!important;gap:0!important}
+  .mlh-directory-toolbar.has-goals :is(.mlh-filter-label,.mlh-filter-count){max-width:0!important;opacity:0!important}
+  .mlh-directory-toolbar.has-goals>[data-ui='button-10']{flex:1 1 100px!important;gap:8px!important}
+  @media(max-width:720px){
+    .mlh-directory-toolbar .mlh-directory-filter>[data-ui='select-9']{flex:0 0 34px!important;gap:0!important}
+    .mlh-directory-toolbar .mlh-directory-filter>[data-ui='select-9'][aria-pressed='true']{flex:1 1 34px!important;gap:7px!important}
+    .mlh-directory-toolbar .mlh-filter-label{max-width:0;opacity:0}
+    .mlh-directory-toolbar .mlh-directory-filter>[aria-pressed='true']>.mlh-filter-label{max-width:100px;opacity:1}
+    .mlh-directory-toolbar>[data-ui='button-10']{flex:0 0 40px!important;padding:0!important;gap:0!important}
+    .mlh-directory-toolbar>[data-ui='button-10']>span{max-width:0;opacity:0}
+    .mlh-directory-toolbar.has-goals>[data-ui='button-10']{flex:1 1 40px!important;padding:0 12px!important;gap:8px!important}
+    .mlh-directory-toolbar.has-goals>[data-ui='button-10']>span{max-width:60px;opacity:1}
+    .mlh-directory-toolbar.has-goals .mlh-directory-filter>[data-ui='select-9']{flex:0 0 32px!important}
+  }
   .focus-popover{width:min(260px,calc(100vw - 32px))!important}
   .focus-option-title{white-space:normal!important;overflow-wrap:anywhere!important}
   .settings-destinations{display:grid;gap:8px;margin:6px 0 20px}
@@ -60,11 +80,12 @@
   .calendar-inline-current.slide-previous{animation:inline-week-in-previous 340ms cubic-bezier(.22,.78,.22,1) both}
   .calendar-inline-outgoing{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-content:start;pointer-events:none}
   .calendar-inline-outgoing>span{display:grid;place-items:center;justify-self:center;width:34px;height:34px;border-radius:50%;font:500 13px/1 var(--ui-font-family);color:var(--ui-text)}
-  .calendar-inline-outgoing>.is-selected{background:var(--ui-selection-bg);color:var(--ui-selection-text)}
+  .calendar-inline-outgoing>.is-today{background:var(--calendar-today-bg)}
+  .calendar-inline-outgoing>.is-selected{background:var(--calendar-selected-bg);color:var(--calendar-selected-text)}
   .calendar-inline-outgoing.slide-next{animation:inline-week-out-next 340ms cubic-bezier(.22,.78,.22,1) both}
   .calendar-inline-outgoing.slide-previous{animation:inline-week-out-previous 340ms cubic-bezier(.22,.78,.22,1) both}
-  @media(max-width:720px){.learning-head-spacer{height:calc(54px + env(safe-area-inset-top))}.module-fast .module-detail-heading.module-cover-heading{padding-top:calc(52px + env(safe-area-inset-top))!important}}
-  @media(prefers-reduced-motion:reduce){.learning-fixed-copy{transition:none!important}.calendar-inline-current,.calendar-inline-outgoing{animation:none!important}.calendar-inline-outgoing{display:none}}
+  @media(max-width:720px){.module-fast .module-detail-heading.module-cover-heading{padding-top:calc(52px + env(safe-area-inset-top))!important}}
+  @media(prefers-reduced-motion:reduce){.learning-fixed-copy,.mlh-directory-toolbar .mlh-directory-filter,.mlh-directory-toolbar .mlh-directory-filter>[data-ui='select-9'],.mlh-directory-toolbar>[data-ui='button-10'],.mlh-directory-toolbar :is(.mlh-filter-label,.mlh-filter-count),.mlh-directory-toolbar>[data-ui='button-10']>span{transition:none!important}.calendar-inline-current,.calendar-inline-outgoing{animation:none!important}.calendar-inline-outgoing{display:none}}
 }
 @keyframes inline-week-in-next{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @keyframes inline-week-in-previous{from{transform:translateX(-100%)}to{transform:translateX(0)}}

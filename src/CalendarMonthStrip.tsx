@@ -26,7 +26,7 @@ export default function CalendarMonthStrip({month,selected,expanded,mode,assessm
     <button data-ui="week-month" type="button" className="calendar-inline-month" aria-expanded={expanded} aria-controls="calendar-inline-dates" onClick={onToggle}><strong>{formatDate(first,{month:'short'})}</strong><span>{formatDate(first,{year:'2-digit'})}</span></button>
     <div className="calendar-inline-labels" aria-hidden="true">{['Mo','Di','Mi','Do','Fr','Sa','So'].map(day=><span key={day}>{day}</span>)}</div>
     <div className="calendar-inline-clip" id="calendar-inline-dates">
-    {!expanded&&slide&&<div className={'calendar-inline-outgoing slide-'+slide.direction} aria-hidden="true">{Array.from({length:7},(_,i)=>{const date=addDays(weekStart(slide.selected),i);return <span key={date} className={date===slide.selected&&mode!=='week'?'is-selected':''}>{Number(date.slice(-2))}</span>})}</div>}
+    {!expanded&&slide&&<div className={'calendar-inline-outgoing slide-'+slide.direction} aria-hidden="true">{Array.from({length:7},(_,i)=>{const date=addDays(weekStart(slide.selected),i);return <span key={date} className={(date===today()?'is-today ':'')+(mode!=='week'&&(date===slide.selected||(mode==='two'&&date===addDays(slide.selected,1)))?'is-selected':'')}>{Number(date.slice(-2))}</span>})}</div>}
     <div key={weekStart(selected)} className={'calendar-inline-current'+(!expanded&&slide?' slide-'+slide.direction:'')}><div className="calendar-inline-grid">{dates.map((date,index)=>{
       const visible=expanded||Math.floor(index/7)===row
       const entries=assessments.filter(item=>item.date===date)

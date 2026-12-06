@@ -12,8 +12,8 @@
     --ui-field-height:42px;
     --ui-field-radius:12px;
     --ui-field-bg:var(--uf-calm-surface-strong);
-    --ui-selection-bg:#3c3c42;
-    --ui-selection-text:#ececef;
+    --ui-selection-bg:var(--charcoal);
+    --ui-selection-text:var(--white-smoke);
     --ui-primary-bg:#e3e3e7;
     --ui-primary-text:#202126;
     --ui-danger:#e79a9f;
@@ -26,8 +26,8 @@
     --ui-accent:var(--module-accent,var(--mlh-accent,var(--uniflow-accent,#929ddc)));
   }
   html[data-theme='light'] {
-    --ui-selection-bg:#d6d6dc;
-    --ui-selection-text:#303139;
+    --ui-selection-bg:var(--silver-2);
+    --ui-selection-text:var(--uf-calm-text);
     --ui-primary-bg:#303139;
     --ui-primary-text:#fff;
     --ui-danger:#a83d4a;
