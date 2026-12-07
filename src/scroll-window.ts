@@ -1,9 +1,9 @@
 /** A consistent ease-in/out for revealing content, cancelled by user input. */
-export function easeWindowScrollTo(top:number,duration=480){
-  const start=window.scrollY
-  const target=Math.max(0,Math.min(top,document.documentElement.scrollHeight-window.innerHeight))
+export function easeScrollTo(element:HTMLElement,top:number,duration=480){
+  const start=element.scrollTop
+  const target=Math.max(0,Math.min(top,element.scrollHeight-element.clientHeight))
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    window.scrollTo({top:target,behavior:'instant'})
+    element.scrollTo({top:target,behavior:'instant'})
     return()=>{}
   }
   let frame=0
@@ -18,7 +18,7 @@ export function easeWindowScrollTo(top:number,duration=480){
   const step=(now:number)=>{
     const progress=Math.min(1,(now-began)/duration)
     const eased=progress<.5?4*progress**3:1-(-2*progress+2)**3/2
-    window.scrollTo({top:start+(target-start)*eased,behavior:'instant'})
+    element.scrollTo({top:start+(target-start)*eased,behavior:'instant'})
     if(progress<1)frame=window.requestAnimationFrame(step)
     else cancel()
   }

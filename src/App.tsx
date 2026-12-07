@@ -12,7 +12,7 @@ import TimeRangeFields from './TimeRangeFields'
 import {timeRangeLabel} from './time-range'
 import { configurePushPreferences } from './push-notifications'
 import CalendarMonthStrip from './CalendarMonthStrip'
-import {easeWindowScrollTo} from './scroll-window'
+import {easeScrollTo} from './scroll-window'
 import { shiftCalendarMonth } from './calendar-month'
 import {initialCalendarDay,rememberCalendarDay} from './calendar-preferences'
 import { adjacentCalendarPage, alignCalendarStart, datesForCalendarPage, twoDayRail, weekHeaderDates } from './calendar-navigation'
@@ -727,17 +727,19 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   useEffect(()=>rememberCalendarDay(userId,semester.id,anchor),[userId,semester.id,anchor])
   const [monthOpen,setMonthOpen]=useState(false)
   const [monthAnchor,setMonthAnchor]=useState(anchor)
+  const timelineScrollRef=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
-    if(monthOpen)return
+    const timeline=timelineScrollRef.current
+    if(!timeline)return
     const key='uniflow-calendar-scroll:'+userId+':'+semester.id
     let frame=0,leaving=false
-    try{const saved=Number(localStorage.getItem(key)||0);frame=requestAnimationFrame(()=>window.scrollTo({top:saved,behavior:'instant' as ScrollBehavior}))}catch{/* Storage unavailable. */}
-    const save=()=>{if(leaving)return;try{localStorage.setItem(key,String(window.scrollY))}catch{/* Storage unavailable. */}}
+    try{const saved=Number(localStorage.getItem(key)||0);frame=requestAnimationFrame(()=>timeline.scrollTo({top:saved,behavior:'instant'}))}catch{/* Storage unavailable. */}
+    const save=()=>{if(leaving)return;try{localStorage.setItem(key,String(timeline.scrollTop))}catch{/* Storage unavailable. */}}
     const leave=()=>{save();leaving=true}
-    window.addEventListener('scroll',save,{passive:true})
+    timeline.addEventListener('scroll',save,{passive:true})
     window.addEventListener('uniflow-calendar-leave',leave)
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',save);window.removeEventListener('uniflow-calendar-leave',leave)}
-  },[userId,semester.id,monthOpen])
+    return()=>{cancelAnimationFrame(frame);timeline.removeEventListener('scroll',save);window.removeEventListener('uniflow-calendar-leave',leave)}
+  },[userId,semester.id])
   const [monthTransition,setMonthTransition]=useState<{from:string;direction:'next'|'previous'}|null>(null)
   const monthGesture=useRef<{x:number;y:number}|null>(null)
   const suppressMonthTap=useRef(0)
@@ -827,17 +829,18 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     let cancelScroll=()=>{}
     const reveal=()=>{
       const element=walletRef.current
-      if(!element)return
+      const timeline=timelineScrollRef.current
+      if(!element||!timeline)return
       const viewport=window.visualViewport
       const viewportTop=viewport?.offsetTop||0
       const viewportBottom=viewportTop+(viewport?.height||window.innerHeight)
-      const header=element.closest('.calendar-page')?.querySelector('.calendar-sticky-header')?.getBoundingClientRect()
+      const bounds=timeline.getBoundingClientRect()
       const navigation=document.querySelector('.mobile-navigation')?.getBoundingClientRect()
-      const top=Math.max(viewportTop+16,(header?.bottom||0)+12)
-      const bottom=Math.min(viewportBottom,navigation?.height?navigation.top:viewportBottom)-16
+      const top=Math.max(viewportTop+16,bounds.top+12)
+      const bottom=Math.min(bounds.bottom,viewportBottom,navigation?.height?navigation.top:viewportBottom)-16
       const rect=element.getBoundingClientRect()
       const delta=rect.height>bottom-top||rect.top<top?rect.top-top:Math.max(0,rect.bottom-bottom)
-      if(Math.abs(delta)>1)cancelScroll=easeWindowScrollTo(window.scrollY+delta)
+      if(Math.abs(delta)>1)cancelScroll=easeScrollTo(timeline,timeline.scrollTop+delta)
     }
     frame=window.requestAnimationFrame(()=>{frame=window.requestAnimationFrame(reveal)})
     return()=>{window.cancelAnimationFrame(frame);cancelScroll()}
@@ -1194,8 +1197,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     </div>
   }
   return <section className={'calendar-page'+(fan&&!monthOpen?' has-open-course':'')}>
-    {/* Keep the toolbar, date strip and their menus inside one sticky stacking
-        context while the timetable scrolls underneath. */}
+    {/* The heading stays outside the timetable's vertical scroll viewport. */}
     <div ref={calendarHeaderRef} className="calendar-sticky-header">
     <div className="calendar-compact-toolbar">
       <div className="view-switch" role="group" aria-label="Kalenderansicht">
@@ -1268,6 +1270,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
     <button className="calendar-expand-handle" type="button" aria-label="Monatsleiste ein- oder ausklappen" aria-expanded={monthOpen} onPointerDown={e=>{onWeekDown(e);e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={onWeekUp} onPointerCancel={()=>{weekGesture.current=null}} onClick={()=>{if(Date.now()<suppressWeekTap.current)return;setMonthAnchor(anchor);setMonthOpen(value=>!value)}}><span/></button>
     {assessmentDay&&<div className="uf-assessment-picker" role="group" aria-label="Prüfungen und Abgaben an diesem Tag"><header><strong>{formatDate(assessmentDay,{weekday:'short',day:'numeric',month:'short'})}</strong><button data-ui="button-4" aria-label="Auswahl schließen" onClick={()=>setAssessmentDay(null)}><X size={16}/></button></header>{data.assessments.filter(item=>item.semesterId===semester.id&&item.date===assessmentDay&&selectedAssessment(item,data.assessments)&&(!focusModuleId||item.moduleId===focusModuleId)).map(item=><button data-ui="button-2" key={item.id} className={item.completed?'is-completed':''} onClick={()=>{setAssessmentDay(null);onPreviewAssessment(item)}}>{item.type==='exam'?<GraduationCap size={16}/>:<ClipboardList size={16}/>}<span><strong>{item.title}</strong><small>{data.modules.find(module=>module.id===item.moduleId)?.name}{item.from?' · '+item.from:''}</small></span></button>)}</div>}
     </div>
+    <div ref={timelineScrollRef} className="calendar-timeline-scroll" role="region" aria-label="Stundenplan scrollen" tabIndex={0}>
     {<div className={"calendar-lanes calendar-lanes-"+mode+" calendar-motion-"+motion}>
       <div className="time-ruler"><button data-ui="special-3" className="ruler-head" title="Heute" onClick={()=>setAnchor(today())}>{fromDate(anchor).toLocaleDateString('de-DE',{month:'short'})}</button>
         <div className="ruler-track" style={{height:timelineHeight}}>{times.map((h,i)=><span key={h} style={{top:timelineY(i*heightPerSlot)}}>{String(h).padStart(2,'0')}:00</span>)}<span style={{top:timelineHeight}}>24:00</span>
@@ -1320,6 +1323,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
       </div>
     </div>}
     </div>}
+    </div>
     {dragUI&&createPortal(<div className="drag-overlay wallet-drag-badge"><Grip size={16}/>{dragUI.occ.offering.name} · {dragUI.from}</div>,document.body)}
     {proposal&&<MoveScope proposal={proposal} onClose={()=>setProposal(null)} onConfirm={confirmScope} mode="move"/>}
     {walletMove&&<MoveVisitEditor occ={walletMove} onClose={()=>setWalletMove(null)} onConfirm={next=>{setWalletMove(null);setProposal(next)}}/>}

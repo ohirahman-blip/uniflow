@@ -12,10 +12,22 @@
   .dashboard-date-heading>.mlh-utility{position:static!important;display:flex!important;flex:0 0 auto!important;width:auto!important;min-height:0!important;margin:0!important;padding:0!important;transition:opacity 180ms ease!important}
   .dashboard-date-heading>.mlh-utility.is-scroll-hidden{opacity:0!important;pointer-events:none!important}
   .overview-dashboard-clean,.overview-dashboard-clean.has-live-lecture{padding-top:var(--page-top-padding)!important}
-  .screen-calendar{padding-top:var(--page-header-top)!important}
-  .calendar-sticky-header{position:sticky!important;top:var(--page-header-top)!important;overscroll-behavior:none}
+  /* The calendar owns one stationary viewport. Only the time grid scrolls,
+     so iOS page rubber-banding cannot drag its heading under the status bar. */
+  html:has(.calendar-page),body:has(.calendar-page){overflow:hidden!important;overscroll-behavior:none!important}
+  .uf-page-stage.uf-page-calendar{animation:none!important;transform:none!important}
+  .screen-calendar:has(.calendar-page){position:fixed!important;inset:0!important;left:225px!important;display:flex;flex-direction:column;height:100dvh!important;min-height:0!important;margin:0!important;box-sizing:border-box;overflow:hidden!important;padding-top:calc(var(--page-header-top) + env(safe-area-inset-top,0px))!important;padding-bottom:24px!important}
+  .screen-calendar>.calendar-page{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;width:100%;margin-block:0!important}
+  .calendar-sticky-header{position:relative!important;top:0!important;flex:0 0 auto;overscroll-behavior:none}
   .calendar-sticky-header :is(.calendar-week-expander,.calendar-expand-handle,.view-switch,.calendar-tools>button,.quick-task-wrap>button,.focus-select-wrap>button){touch-action:none!important}
-  .calendar-sticky-header::before{top:calc(-1 * var(--page-header-top))!important;height:var(--page-header-top)!important}
+  .calendar-sticky-header::before{display:none!important}
+  .calendar-timeline-scroll{position:relative;flex:1 1 0;min-height:0;min-width:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;overflow-anchor:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:16px;scroll-padding-block:16px;box-sizing:border-box}
+  .calendar-timeline-scroll::-webkit-scrollbar{display:none}
+  .calendar-timeline-scroll:focus-visible{outline:2px solid var(--ui-muted);outline-offset:-2px;border-radius:12px}
+  @media(max-width:720px){
+    .screen-calendar:has(.calendar-page){left:0!important;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+    .calendar-timeline-scroll{width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px}
+  }
   .overview-dashboard-clean>.overview-attendance{order:2}
   .overview-dashboard-clean>.overview-now-grid{order:3;display:block!important;grid-template-columns:1fr!important}
   .overview-dashboard-clean>.overview-learning-section{order:4;margin:26px 0 28px}
