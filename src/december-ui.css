@@ -13,7 +13,8 @@
   .dashboard-date-heading>.mlh-utility.is-scroll-hidden{opacity:0!important;pointer-events:none!important}
   .overview-dashboard-clean,.overview-dashboard-clean.has-live-lecture{padding-top:var(--page-top-padding)!important}
   .screen-calendar{padding-top:var(--page-header-top)!important}
-  .calendar-sticky-header{top:var(--page-header-top)!important}
+  .calendar-sticky-header{position:sticky!important;top:var(--page-header-top)!important;overscroll-behavior:none}
+  .calendar-sticky-header :is(.calendar-week-expander,.calendar-expand-handle,.view-switch,.calendar-tools>button,.quick-task-wrap>button,.focus-select-wrap>button){touch-action:none!important}
   .calendar-sticky-header::before{top:calc(-1 * var(--page-header-top))!important;height:var(--page-header-top)!important}
   .overview-dashboard-clean>.overview-attendance{order:2}
   .overview-dashboard-clean>.overview-now-grid{order:3;display:block!important;grid-template-columns:1fr!important}

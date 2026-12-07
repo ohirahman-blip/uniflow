@@ -12,6 +12,7 @@ import TimeRangeFields from './TimeRangeFields'
 import {timeRangeLabel} from './time-range'
 import { configurePushPreferences } from './push-notifications'
 import CalendarMonthStrip from './CalendarMonthStrip'
+import {easeWindowScrollTo} from './scroll-window'
 import { shiftCalendarMonth } from './calendar-month'
 import {initialCalendarDay,rememberCalendarDay} from './calendar-preferences'
 import { adjacentCalendarPage, alignCalendarStart, datesForCalendarPage, twoDayRail, weekHeaderDates } from './calendar-navigation'
@@ -608,7 +609,7 @@ function ModuleGoalSheet({goal,modules,onSave,onDelete,onClose}:{goal:CreditGoal
   const toggle=(id:string)=>setModuleIds(current=>{const next=new Set(current);if(next.has(id))next.delete(id);else next.add(id);return next})
   const save=()=>{if(!name.trim())return;onSave({id:goal?.id||uid(),degreeId:goal?.degreeId||modules[0]?.degreeId||'',name:name.trim(),targetCredits:Math.max(1,ensureCredits(target)),moduleIds:[...moduleIds]})}
   return <BottomSheet title={goal?'Ziel bearbeiten':'Neues Ziel'} onClose={onClose} footer={<button data-ui="button-1" className="primary-action" onClick={save}>Ziel speichern <Check size={19}/></button>}>
-    <div className="module-goal-editor"><label className="editor-field"><span className="field-label">Name</span><input data-ui="field-1" className="line-input" autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="z. B. Pflichtmodule"/></label><label className="editor-field"><span className="field-label">Ziel in LP</span><input data-ui="field-1" className="line-input" type="number" min="1" step="0.5" value={target} onChange={e=>setTarget(e.target.value)}/></label><div className="module-goal-picks"><span className="field-label">Module für dieses Ziel</span>{modules.map(module=><label key={module.id}><input data-ui="select-3" type="checkbox" checked={moduleIds.has(module.id)} onChange={()=>toggle(module.id)}/><span><strong>{module.name}</strong><small>{module.credits} LP</small></span></label>)}</div>{goal&&onDelete&&<button data-ui="button-5" className="danger-simple" onClick={()=>onDelete(goal.id)}><Trash2 size={18}/> Ziel löschen</button>}</div>
+    <div className="module-goal-editor"><label className="editor-field"><span className="field-label">Name</span><input data-ui="field-1" className="line-input" autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="z. B. Pflichtmodule"/></label><label className="editor-field"><span className="field-label">Ziel in LP</span><input data-ui="field-1" className="line-input" type="number" min="1" step="0.5" value={target} onChange={e=>setTarget(e.target.value)}/></label><div className="module-goal-picks"><span className="field-label">Module für dieses Ziel</span>{modules.map(module=><label className="goal-module-choice" key={module.id}><input data-ui="select-3" type="checkbox" checked={moduleIds.has(module.id)} onChange={()=>toggle(module.id)}/><span><strong>{module.name}</strong><small>{module.credits} LP</small></span></label>)}</div>{goal&&onDelete&&<button data-ui="button-5" className="danger-simple" onClick={()=>onDelete(goal.id)}><Trash2 size={18}/> Ziel löschen</button>}</div>
   </BottomSheet>
 }
 
@@ -752,6 +753,24 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   },[assessmentDay])
   const [stripPreview,setStripPreview]=useState<string|null>(null)
   const weekGesture=useRef<{x:number;y:number}|null>(null)
+  const calendarHeaderRef=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const header=calendarHeaderRef.current
+    if(!header)return
+    const keepPlanStill=(event:Event)=>{
+      // Popover lists retain their own scrolling; swipes on the date strip
+      // still reach its pointer handlers without panning the page underneath.
+      if(event.target instanceof Element&&event.target.closest('.mini-popover,.uf-assessment-picker'))return
+      if(event instanceof WheelEvent&&event.ctrlKey)return
+      if(event.cancelable)event.preventDefault()
+    }
+    header.addEventListener('wheel',keepPlanStill,{passive:false})
+    header.addEventListener('touchmove',keepPlanStill,{passive:false})
+    return()=>{
+      header.removeEventListener('wheel',keepPlanStill)
+      header.removeEventListener('touchmove',keepPlanStill)
+    }
+  },[])
   const suppressWeekTap=useRef(0)
   const weekWheel=useRef({sum:0,last:0,shifted:0})
   const [proposal,setProposal]=useState<MoveProposal|null>(null),[walletMove,setWalletMove]=useState<Occurrence|null>(null),[dragUI,setDragUI]=useState<MoveProposal|null>(null),[pressed,setPressed]=useState('')
@@ -785,7 +804,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   useLayoutEffect(()=>{
     if(!fan||!walletRef.current)return
     const element=walletRef.current
-    const measure=()=>setWalletHeight(previous=>{const next=Math.ceil(element.getBoundingClientRect().height);return next===previous?previous:next})
+    const measure=()=>setWalletHeight(previous=>{const next=element.offsetHeight;return next===previous?previous:next})
     measure()
     const observer=new ResizeObserver(measure)
     observer.observe(element)
@@ -805,6 +824,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   useEffect(()=>{
     if(!fan)return
     let frame=0
+    let cancelScroll=()=>{}
     const reveal=()=>{
       const element=walletRef.current
       if(!element)return
@@ -817,10 +837,10 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
       const bottom=Math.min(viewportBottom,navigation?.height?navigation.top:viewportBottom)-16
       const rect=element.getBoundingClientRect()
       const delta=rect.height>bottom-top||rect.top<top?rect.top-top:Math.max(0,rect.bottom-bottom)
-      if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+      if(Math.abs(delta)>1)cancelScroll=easeWindowScrollTo(window.scrollY+delta)
     }
     frame=window.requestAnimationFrame(()=>{frame=window.requestAnimationFrame(reveal)})
-    return()=>window.cancelAnimationFrame(frame)
+    return()=>{window.cancelAnimationFrame(frame);cancelScroll()}
   },[fan?.openedAt,fanPicked?.key,fanChoice,walletHeight,monthOpen])
   const fanBoth=fanChoice==='both'
   const lastCardTap=useRef<{key:string;at:number}|null>(null)
@@ -1176,7 +1196,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
   return <section className={'calendar-page'+(fan&&!monthOpen?' has-open-course':'')}>
     {/* Keep the toolbar, date strip and their menus inside one sticky stacking
         context while the timetable scrolls underneath. */}
-    <div className="calendar-sticky-header">
+    <div ref={calendarHeaderRef} className="calendar-sticky-header">
     <div className="calendar-compact-toolbar">
       <div className="view-switch" role="group" aria-label="Kalenderansicht">
         <button data-ui="select-10" className={'calendar-view-count '+(mode==='day'?'active':'')} onClick={()=>changeMode('day')} title="1 Tag" aria-label="Ein-Tages-Ansicht"><span className="calendar-view-number" aria-hidden="true">1</span><span className="calendar-view-label" aria-hidden="true">Tag</span></button>

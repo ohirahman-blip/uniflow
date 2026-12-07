@@ -38,6 +38,25 @@
 }
 .mlh-course-image{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .mlh-course-planned{position:absolute;right:8px;top:8px;padding:4px 7px;border-radius:999px;background:var(--uf-calm-surface);color:var(--ui-text,var(--uf-calm-text));font-size:10px}
+/* Goal editors share the same field edges, selection rows and action spacing. */
+@layer uniflow-controls {
+  .profile-goals .study-goal-form{display:grid!important;width:100%;min-width:0;max-width:100%;box-sizing:border-box;gap:18px!important;margin:12px 0 0!important;padding:18px!important;border:0!important;border-radius:16px!important;background:var(--uf-calm-surface)!important}
+  .study-goal-form>label{display:grid!important;gap:8px!important;min-width:0;margin:0!important;color:var(--ui-muted);font:500 12px/1.4 var(--ui-font-family)}
+  .study-goal-form>label>input,.module-goal-editor>.editor-field>input{width:100%;min-width:0;box-sizing:border-box}
+  .study-goal-form>fieldset{display:grid!important;gap:6px!important;min-width:0;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+  .study-goal-form>fieldset>legend{width:100%;box-sizing:border-box;margin:0 0 10px;padding:0;color:var(--ui-muted);font:500 12px/1.5 var(--ui-font-family)}
+  .study-goal-form .goal-module-choice,.module-goal-picks .goal-module-choice{display:grid!important;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:12px!important;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:0!important;padding:11px 12px!important;border:0!important;border-radius:12px;background:var(--uf-calm-surface-strong);color:var(--ui-text);cursor:pointer}
+  .goal-module-choice:has(input:checked){background:var(--uf-calm-control)!important}
+  .goal-module-choice>span{display:grid!important;gap:3px!important;min-width:0;overflow-wrap:anywhere}
+  .goal-module-choice strong{font:500 13px/1.4 var(--ui-font-family);color:var(--ui-text)}
+  .goal-module-choice small{font:400 11px/1.4 var(--ui-font-family);color:var(--ui-muted)}
+  .profile-goals .goal-form-actions{display:flex!important;flex-wrap:wrap;align-items:stretch;gap:10px!important;margin-top:2px}
+  .profile-goals .goal-form-actions>button{flex:1 1 100px;min-height:44px!important;margin:0!important;padding:11px 14px!important}
+  .profile-goals .goal-form-actions>button[type='submit']{flex-basis:150px}
+  .module-goal-editor{gap:18px}
+  .module-goal-editor>.editor-field{margin:0!important}
+  @media(max-width:720px){.profile-goals .study-goal-form{padding:16px!important}}
+}
 @media(max-width:1199px){.mlh-slider-window .mlh-directory-scroll .mlh-directory-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.mlh-slider-window .mlh-directory-scroll .mlh-directory-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:721px) and (max-width:1100px){.mlh-filter-full,.mlh-filter-count{display:none}.mlh-filter-short{display:inline}}
