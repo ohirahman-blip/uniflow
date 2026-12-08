@@ -29,6 +29,8 @@
     .app-root:has(.calendar-page) nav.mobile-navigation{bottom:0!important}
     .calendar-timeline-scroll{width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px}
   }
+  @media(max-width:720px) and (hover:hover) and (pointer:fine){.app-root:has(.calendar-page) nav.mobile-navigation{bottom:18px!important}}
+  @media(min-width:721px){.app-root .app-desktop-side{padding-top:22px!important}.app-desktop-side .brand-side{padding-bottom:20px!important}}
   .overview-dashboard-clean>.overview-attendance{order:2}
   .overview-dashboard-clean>.overview-now-grid{order:3;display:block!important;grid-template-columns:1fr!important}
   .overview-dashboard-clean>.overview-learning-section{order:4;margin:26px 0 28px}
@@ -36,8 +38,8 @@
   .overview-learning-section>header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:550;line-height:1.3}
   .overview-learning-section>header>strong{font-size:11px;font-weight:500;color:var(--ui-muted)}
   .overview-learning-section>.overview-learning-map{margin:0!important}
-  .dashboard-live-checkin{order:2;display:grid;gap:14px;width:100%;min-width:0;box-sizing:border-box;margin-bottom:20px;padding:18px;border-radius:20px;background:var(--uf-calm-surface);font-family:var(--ui-font-family)}
-  .dashboard-live-checkin>header{display:flex;align-items:center;gap:12px;min-width:0}
+  .dashboard-live-checkin{order:2;display:grid;gap:0;width:100%;min-width:0;box-sizing:border-box;margin-bottom:20px;padding:18px;border-radius:20px;background:var(--uf-calm-surface);font-family:var(--ui-font-family)}
+  .dashboard-live-checkin>header{display:flex;align-items:center;gap:12px;min-width:0;margin-bottom:14px}
   .dashboard-live-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:14px;background:color-mix(in srgb,var(--live-module-color) 12%,var(--uf-calm-surface-strong));color:var(--live-module-color)}
   .dashboard-live-checkin>header>div{min-width:0;display:grid;gap:4px}
   .dashboard-live-checkin header small,.dashboard-live-checkin header p{margin:0;color:var(--ui-muted);font:400 11px/1.4 var(--ui-font-family)}
@@ -47,10 +49,16 @@
   .dashboard-live-actions>button>svg{flex-shrink:0}
   .dashboard-live-actions>button>span{min-width:0;white-space:normal;line-height:1.4}
   .dashboard-live-actions>button:is([aria-pressed='true'],[aria-expanded='true']){background:var(--uf-calm-control)!important}
+  .dashboard-live-reveal{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);margin-top:0;transition:grid-template-rows 360ms cubic-bezier(.42,0,.58,1),opacity 260ms ease,transform 360ms cubic-bezier(.42,0,.58,1),margin-top 360ms cubic-bezier(.42,0,.58,1)}
+  .dashboard-live-reveal.is-open{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin-top:10px}
+  .dashboard-live-reveal>div{min-height:0;overflow:hidden}
+  .dashboard-live-attendance{display:grid;padding:3px;border-radius:14px;background:var(--uf-calm-surface-strong)}
+  .dashboard-live-attendance>[data-ui='select-8']{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:38px!important;border-radius:11px!important}
   .dashboard-live-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px;border-radius:14px;background:var(--uf-calm-surface-strong)}
   .dashboard-live-ratings>[data-ui='select-8']{min-width:0;min-height:38px!important;padding:8px 6px!important;border-radius:11px!important;white-space:normal!important;text-align:center!important}
   .dashboard-live-ratings>[data-ui='select-8'][aria-pressed='true']{background:var(--ui-selection-bg)!important;color:var(--ui-selection-text)!important}
-  .dashboard-live-feedback{display:flex;align-items:center;gap:6px;color:var(--ui-muted);font:500 11px/1.4 var(--ui-font-family)}
+  .dashboard-live-feedback{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--ui-muted);font:500 11px/1.4 var(--ui-font-family)}
+  @media(prefers-reduced-motion:reduce){.dashboard-live-reveal{transition:none!important}}
   .friends-page{padding-top:calc(var(--page-header-top) + 18px)!important}
   .friends-heading{margin-bottom:26px!important}
   .friends-heading h1{display:flex;align-items:center;gap:10px;margin:0!important;color:var(--ui-text)!important;font:550 clamp(25px,5vw,32px)/1.3 var(--ui-font-family)!important;letter-spacing:-.03em}

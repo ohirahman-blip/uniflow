@@ -120,9 +120,9 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
   const upcomingStack=<div className="overview-upcoming-stack">{([{kind:'exam',icon:GraduationCap,label:'Nächste Prüfung',item:exam},{kind:'homework',icon:BookOpenCheck,label:'Nächste Hausaufgabe',item:homework}] as const).map(entry=><button data-ui="special-6" className="overview-upcoming" key={entry.kind} disabled={!entry.item} onClick={()=>entry.item&&onAssessment(entry.item)}><entry.icon size={20}/><span><small>{entry.label}</small><strong>{entry.item?.title||'Nichts offen'}</strong>{entry.item&&<b><span>{moduleFor(entry.item.moduleId)?.name||'Modul'}</span><time>{entry.item.date?formatDate(entry.item.date,{day:'numeric',month:'short'}):'Ohne Termin'}</time></b>}</span></button>)}</div>
   const activeModule=moduleFor(activeLecture?.offering.moduleId),activeTitle=activeModule?.name||activeLecture?.offering.name||'deiner Veranstaltung',activeColor=activeModule?.color||'#e8e8eb'
   const liveSubtitle=activeLecture?`Ab ${timeRangeLabel(activeLecture)}${activeLecture.offering.room?` im Raum ${activeLecture.offering.room}`:''}`:''
-  const requestLiveAttendance=()=>{setLivePhase('confirm');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLivePhase('attendance'),3000)}
+  const requestLiveAttendance=()=>{setLiveChoices(false);setLivePhase(current=>current==='confirm'?'attendance':'confirm');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLivePhase('attendance'),3000)}
   const confirmLiveAttendance=()=>{if(!activeLecture)return;onLiveCheckin(activeLecture);setLivePhase('confirmed');setLiveFeedback('Ich bin da');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>{setLiveFeedback('');setLivePhase('rating')},3000)}
-  const revealLiveRating=()=>{setLiveChoices(true);window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLiveChoices(false),3000)}
+  const revealLiveRating=()=>{setLivePhase('rating');setLiveChoices(value=>!value);window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLiveChoices(false),3000)}
   const rateLive=(rating:'understood'|'partial'|'struggling')=>{if(!activeLecture)return;onLiveCheckin(activeLecture,rating);setLiveChoices(false);setLivePhase('rated');setLiveFeedback(rating==='understood'?'Gut':rating==='partial'?'Teilweise':'Gar nicht');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLiveFeedback(''),3000)}
   const attendanceHeading=<>Bist du schon in <button data-ui="button-2" style={{color:activeColor}} onClick={livePhase==='attendance'?requestLiveAttendance:undefined}>{activeTitle}?</button></>
   const attendanceHeadingVisible=livePhase==='attendance'||livePhase==='confirm'||livePhase==='confirmed'||liveFeedback==='Ich bin da'
@@ -147,10 +147,15 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
     {activeLecture&&<section className="dashboard-live-checkin" aria-label="Aktuelle Veranstaltung" style={{'--live-module-color':activeColor} as CSSProperties}>
       <header><span className="dashboard-live-icon" aria-hidden="true"><GraduationCap size={21}/></span><div><small>Aktuelle Veranstaltung</small><h2>{activeTitle}</h2><p>{timeRangeLabel(activeLecture)}{activeLecture.offering.room?` · ${activeLecture.offering.room}`:''}</p></div></header>
       <div className="dashboard-live-actions">
-        <button data-ui="button-8" type="button" aria-pressed={!!activeCheckin&&(activeCheckin.attended??activeCheckin.rating!=='absent')} onClick={attendanceConfirm?confirmLiveAttendance:requestLiveAttendance}><Check size={17}/><span>{attendanceConfirm?'Ich bin da':'Besuch eintragen'}</span></button>
+        <button data-ui="button-8" type="button" aria-expanded={livePhase==='confirm'} aria-controls="dashboard-live-attendance" onClick={requestLiveAttendance}><Check size={17}/><span>Besuch eintragen</span></button>
         <button data-ui="button-8" type="button" aria-expanded={liveChoices} aria-controls="dashboard-live-ratings" onClick={revealLiveRating}><BookOpenCheck size={17}/><span>Verständnis eintragen</span></button>
       </div>
-      {liveChoices&&<div className="dashboard-live-ratings" id="dashboard-live-ratings" role="group" aria-label="Verständnis eintragen">{(['understood','partial','struggling'] as const).map((value,index)=><button data-ui="select-8" key={value} type="button" aria-pressed={activeCheckin?.understandingSelected!==false&&activeCheckin?.rating===value} onClick={()=>rateLive(value)}>{['Gut','Teilweise','Gar nicht'][index]}</button>)}</div>}
+      <div className={'dashboard-live-reveal'+(livePhase==='confirm'?' is-open':'')} aria-hidden={livePhase!=='confirm'} inert={livePhase!=='confirm'}><div>
+        <div className="dashboard-live-attendance" id="dashboard-live-attendance" role="group" aria-label="Besuch bestätigen"><button data-ui="select-8" type="button" onClick={confirmLiveAttendance}><Check size={16}/>Ich bin da</button></div>
+      </div></div>
+      <div className={'dashboard-live-reveal'+(liveChoices?' is-open':'')} aria-hidden={!liveChoices} inert={!liveChoices}><div>
+        <div className="dashboard-live-ratings" id="dashboard-live-ratings" role="group" aria-label="Verständnis eintragen">{(['understood','partial','struggling'] as const).map((value,index)=><button data-ui="select-8" key={value} type="button" aria-pressed={activeCheckin?.understandingSelected!==false&&activeCheckin?.rating===value} onClick={()=>rateLive(value)}>{['Gut','Teilweise','Gar nicht'][index]}</button>)}</div>
+      </div></div>
       {liveFeedback&&<small className="dashboard-live-feedback" role="status"><Check size={13}/>{liveFeedback}</small>}
     </section>}
     <section className="overview-now-grid" aria-label="Heute und demnächst">{nextEventCard}{SHOW_UPCOMING_ASSESSMENTS&&upcomingStack}</section>
