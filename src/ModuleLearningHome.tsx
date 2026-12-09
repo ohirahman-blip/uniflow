@@ -223,8 +223,10 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       </section>
       <section className="mlh-module-pane mlh-slider-pane" aria-hidden={directoryOpen}>
         <aside ref={node=>setModuleScroller(node,'rail')} onScroll={event=>syncModuleScroll(event.currentTarget,directoryScroll.current)} className="mlh-module-rail mlh-module-rail-fixed" aria-label="Module"><button data-ui="button-4" className="mlh-rail-home" onClick={()=>{setModal(null);setDirectoryOpen(true)}} aria-label="Zurück zur Modulübersicht"><ArrowLeft size={17}/></button>{visible.map(module=><button data-ui="special-5" key={module.id} className={module.id===active.id?'active':''} style={{'--module-color':module.color} as CSSProperties} onClick={()=>switchRail(module.id)} aria-label={module.name} title={module.name}>{module.shortName||module.name.slice(0,3).toUpperCase()}</button>)}</aside>
+        <div className="learning-header-slot">
+          {!directoryOpen&&<FloatingLearningHeader moduleId={active.id} title={active.name} points={scoreTotal(data.scoreEvents,active.id)} onBack={()=>{setModal(null);setDirectoryOpen(true)}} onHistory={()=>open('history')}/>}
+        </div>
         <div className={'mlh-home mlh-module-open motion-'+switchDirection+(detailMotion?` is-switching-${detailMotion}`:'')} style={accent}>
-    {!directoryOpen&&<FloatingLearningHeader moduleId={active.id} title={active.name} points={scoreTotal(data.scoreEvents,active.id)} onBack={()=>{setModal(null);setDirectoryOpen(true)}} onHistory={()=>open('history')}/>}
     <section className={"mlh-focus-card"+(active.coverImage?" has-cover":"")} aria-label="Weiterlernen">
       {active.coverImage&&<img className="mlh-focus-image" src={active.coverImage} alt=""/>}
       <div className="mlh-focus-copy"><span>Weiterlernen</span><h2>{focusTitle}</h2><p>{nextStudyBundle?`${focusMinutes} Min. · ${formatDate(nextStudyBundle.date,{weekday:'short',day:'numeric',month:'short'})}`:`${focusMinutes} Min. · direkt einsteigen`}</p></div>

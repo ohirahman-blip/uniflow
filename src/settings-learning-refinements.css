@@ -1,14 +1,22 @@
 @layer uniflow-controls {
-  :root{--toolbar-glass:color-mix(in srgb,var(--uf-calm-page) 92%,transparent);--learning-header-top:calc(var(--page-header-top) + 8px + env(safe-area-inset-top,0px))}
+  :root{--toolbar-glass:color-mix(in srgb,var(--uf-calm-page) 92%,transparent)}
   html[data-theme='light']{--toolbar-glass:color-mix(in srgb,var(--silver-2) 85%,transparent)}
-  .learning-fixed-header{position:sticky;z-index:90;top:var(--learning-header-top);display:flex;align-items:center;gap:10px;width:100%;max-width:760px;min-height:44px;box-sizing:border-box;margin:0 auto 14px;pointer-events:none}
+  /* The module heading occupies its own row, outside the content scroller.
+     Safe-area space belongs to the viewport shell exactly once. */
+  .uf-page-stage.uf-page-dashboard{animation:none!important;transform:none!important}
+  .mlh-slider-window{position:fixed!important;top:env(safe-area-inset-top,0px)!important;bottom:0!important;left:225px!important;right:0!important;height:calc(100dvh - env(safe-area-inset-top,0px))!important;min-height:0!important}
+  .mlh-slider-window .mlh-module-pane{display:flex;flex-direction:column}
+  .learning-header-slot{position:relative;z-index:90;flex:0 0 auto;box-sizing:border-box;padding:var(--page-header-top) clamp(18px,5vw,56px) 14px max(70px,calc(clamp(18px,5vw,56px) + 42px))}
+  .learning-fixed-header{position:relative!important;top:auto!important;display:flex;align-items:center;gap:10px;width:100%;max-width:760px;min-height:44px;box-sizing:border-box;margin:0 auto!important;pointer-events:none}
   .learning-fixed-header>button,.learning-fixed-copy{pointer-events:auto}
   .learning-fixed-copy{display:grid;gap:2px;min-width:0;flex:1;transition:opacity 180ms ease,transform 180ms ease}
+  .learning-fixed-copy>[data-ui='score-caption']{justify-self:start!important;text-align:left!important}
   .learning-fixed-copy.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
   .learning-fixed-copy h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:550 21px/1.2 var(--ui-font-family);letter-spacing:-.03em;color:var(--ui-text)}
   .mlh-module-rail .mlh-rail-home{visibility:hidden}
   .mlh-slider-window .mlh-directory-scroll{top:0!important;padding-top:var(--page-header-top)!important}
-  .mlh-slider-window .mlh-module-open{padding-top:var(--learning-header-top)!important}
+  .mlh-slider-window .mlh-module-open{flex:1 1 0;height:auto!important;min-height:0!important;padding-top:0!important}
+  @media(max-width:720px){.mlh-slider-window{left:0!important}.learning-header-slot{padding-inline:14px}}
   .mlh-directory-toolbar{margin-top:0!important;align-items:stretch!important}
   .mlh-directory-filter,.mlh-directory-toolbar>[data-ui='button-10']{background:var(--toolbar-glass)!important;border:1px solid var(--glass-line)!important;box-shadow:inset 0 1px 0 #ffffff09!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
   .mlh-directory-filter>[aria-pressed='true'],.mlh-directory-toolbar>[data-ui='button-10'][aria-pressed='true']{background:var(--uf-calm-hover)!important;color:var(--ui-text)!important}

@@ -839,7 +839,11 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
       const top=Math.max(viewportTop+16,bounds.top+12)
       const bottom=Math.min(bounds.bottom,viewportBottom,navigation?.height?navigation.top:viewportBottom)-16
       const rect=element.getBoundingClientRect()
-      const delta=rect.height>bottom-top||rect.top<top?rect.top-top:Math.max(0,rect.bottom-bottom)
+      const course=timeline.querySelector('.course[aria-expanded="true"]')?.getBoundingClientRect()
+      const groupTop=Math.min(rect.top,course?.top??rect.top)
+      const canShowWholeGroup=rect.bottom-groupTop<=bottom-top
+      const visibleTop=canShowWholeGroup?groupTop:rect.top
+      const delta=rect.height>bottom-top||visibleTop<top?visibleTop-top:Math.max(0,rect.bottom-bottom)
       if(Math.abs(delta)>1)cancelScroll=easeScrollTo(timeline,timeline.scrollTop+delta)
     }
     frame=window.requestAnimationFrame(()=>{frame=window.requestAnimationFrame(reveal)})
