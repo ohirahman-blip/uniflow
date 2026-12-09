@@ -4,7 +4,7 @@
   /* The module heading occupies its own row, outside the content scroller.
      Safe-area space belongs to the viewport shell exactly once. */
   .uf-page-stage.uf-page-dashboard{animation:none!important;transform:none!important}
-  .mlh-slider-window{position:fixed!important;top:env(safe-area-inset-top,0px)!important;bottom:0!important;left:225px!important;right:0!important;height:auto!important;min-height:0!important}
+  .mlh-slider-window{position:fixed!important;top:env(safe-area-inset-top,0px)!important;bottom:0!important;left:225px!important;right:0!important;height:calc(var(--app-viewport-height,100dvh) - env(safe-area-inset-top,0px))!important;min-height:0!important}
   .mlh-slider-window .mlh-module-pane{display:flex;flex-direction:column}
   .learning-header-slot{position:relative;z-index:90;flex:0 0 auto;box-sizing:border-box;padding:var(--page-header-top) clamp(18px,5vw,56px) 14px max(70px,calc(clamp(18px,5vw,56px) + 42px))}
   .learning-fixed-header{position:relative!important;top:auto!important;display:flex;align-items:center;gap:10px;width:100%;max-width:760px;min-height:44px;box-sizing:border-box;margin:0 auto!important;pointer-events:none}

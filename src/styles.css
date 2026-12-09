@@ -395,7 +395,7 @@ h1,h2,h3,h4,p {
 /* Flat app shell, no frosted glass, no AI-style translucent colored cards. */
 .app-root {
   background: var(--uf-page-background);
-  min-height: 100svh;
+  min-height: var(--app-viewport-height,100dvh)!important;
   display: flex;
   max-width: 100%;
 }
