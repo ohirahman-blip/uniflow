@@ -1,5 +1,6 @@
 import {SemesterAssignment} from './StudyManagement'
 import {useSwipeToDismiss} from './useSwipeToDismiss'
+import {usePageSwipe} from './usePageSwipe'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, Clock3, Download, Grip, Info, Plus, RotateCcw, Search, Settings2, Trash2, PauseCircle, Upload, X, LogOut, RefreshCw, Layers2, CalendarCheck2, ClipboardList, GraduationCap, PenLine, Sparkles, Star, Focus, ChevronLeft, ChevronRight, House, Users } from 'lucide-react'
@@ -55,6 +56,7 @@ import './module-directory.css'
 import './ui-plan-controls.css'
 import './december-ui.css'
 import './settings-learning-refinements.css'
+import './interaction-refinements.css'
 
 type Page = 'overview' | 'dashboard' | 'calendar' | 'friends' | 'modules' | 'settings' | 'admin'
 const pageFromUrl = (userId?: string): Page => {
@@ -1373,12 +1375,13 @@ export default function App() {
   const [streakCelebration,setStreakCelebration]=useState<number|null>(null)
   const closeStreak=useCallback(()=>setStreakCelebration(null),[])
   const [pageDirection,setPageDirection]=useState<'forward'|'backward'>('forward')
+  const [pageMotion,setPageMotion]=useState<'tap'|'swipe'>('tap')
   const [ratingDraftAttended,setRatingDraftAttended]=useState(true)
   const [activeLearningModuleId,setActiveLearningModuleId]=useState('')
   const [learningEntry,setLearningEntry]=useState<{directoryRequest:number;moduleId?:string}>({directoryRequest:0})
   const [ratingDraftValue,setRatingDraftValue]=useState<LearningRating|undefined>()
   const pageHistory=useRef<Page[]>([])
-  const navigatePage=(next:Page,remember=true)=>{
+  const navigatePage=(next:Page,remember=true,motion:'tap'|'swipe'='tap')=>{
     if(next==='settings'){setProfileOpen(true);return}
     setProfileOpen(false)
     if(page===next)return
@@ -1386,6 +1389,7 @@ export default function App() {
     if(remember)pageHistory.current.push(page)
     const order:Page[]=['overview','dashboard','calendar','friends','modules','settings','admin']
     setPageDirection(order.indexOf(next)>order.indexOf(page)?'forward':'backward')
+    setPageMotion(motion)
     // Root-level View Transitions captured the fixed bottom tab bar and briefly
     // placed it behind the switching page. Animate only the content instead.
     setPage(next)
@@ -1412,6 +1416,13 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [cloudReady, setCloudReady] = useState(false)
+  usePageSwipe(page,!!user&&!onboarding&&!profileOpen&&!selectedModuleId,next=>{
+    if(next==='dashboard'){
+      setLearningEntry(previous=>({directoryRequest:previous.directoryRequest+1}))
+      setRequestedStudyBundle(null)
+    }
+    navigatePage(next,true,'swipe')
+  })
   useEffect(()=>{
     if(!cloudReady||!user||!data.streakDays?.includes(today()))return
     const key='uniflow-streak-celebrated:'+user.id
@@ -1915,7 +1926,7 @@ export default function App() {
       </section></div>)}
   return <div className="app-root"><div className="app-desktop-side"><div className="brand-side"><BrandMark premium={premium} page={page}/></div><nav>{([{id:'overview' as const,title:'Dashboard',icon:House}, { id: 'dashboard' as const, title: 'Lernen', icon: Layers2 }, { id: 'calendar' as const, title: 'Stundenplan', icon: CalendarDays }, {id:'friends' as const,title:'Freunde',icon:Users}, ...(admin ? [{ id:'admin' as const, title:'Admin', icon:Settings2 }] : [])] as const).map(n => <button data-ui="special-5" key={n.id} className={page === n.id ? 'active' : ''} onClick={() => navigateFromTab(n.id)}><span className="nav-icon-wrap"><n.icon size={19} /></span>{n.title}</button>)}</nav><div className="sidebar-profile"><StudyUtilities days={data.streakDays} name={data.profile} degree={degree?.name||'Dein Studium'} onProfile={()=>setProfileOpen(true)} onStreak={()=>setStreakCelebration(streakCount(data.streakDays))}/></div></div>
     <div className="app-main">{page!=='dashboard'&&page!=='overview'&&page!=='friends'&&!(page==='modules'&&selectedModuleId)&&<header className="app-top"><button data-ui="special-5" className="app-brand" onClick={() => navigatePage('dashboard')}><BrandMark premium={premium} page={page}/></button></header>}
-      <div key={page} className={"uf-page-stage uf-page-"+page+" uf-page-enter-"+pageDirection}>
+      <div key={page} className={"uf-page-stage uf-page-"+page+" uf-page-enter-"+pageDirection+" uf-page-motion-"+pageMotion} onAnimationEnd={event=>{if(event.animationName.startsWith('page-swipe-'))setPageMotion('tap')}}>
       {page==='overview'&&<OverviewDashboard studyPlan={deterministicPlan} onStudyPlan={bundle=>{
         const subject=data.modules.find(module=>module.id===bundle.moduleId)
         const semesterId=subject?.semesterIds.includes(data.activeSemesterId)?data.activeSemesterId:subject?.semesterIds.find(id=>data.semesters.some(semester=>semester.id===id))
@@ -2080,3 +2091,4 @@ export default function App() {
     {toast && <Notice key={toast.id} toast={toast} onDismiss={() => setToast(current => current?.id === toast.id ? null : current)}/>}
   </div>
 }
+

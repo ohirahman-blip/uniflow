@@ -145,7 +145,7 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
 
 </>}<DashboardTimer data={data} onChange={onTimerChange} onSession={onSession}/>{attendanceStrip}
     {activeLecture&&<section className="dashboard-live-checkin" aria-label="Aktuelle Veranstaltung" style={{'--live-module-color':activeColor} as CSSProperties}>
-      <header><span className="dashboard-live-icon" aria-hidden="true"><GraduationCap size={21}/></span><div><small>Aktuelle Veranstaltung</small><h2>{activeTitle}</h2><p>{timeRangeLabel(activeLecture)}{activeLecture.offering.room?` · ${activeLecture.offering.room}`:''}</p></div></header>
+      <header><div><small>Aktuelle Veranstaltung</small><h2>{activeTitle}</h2><p>{timeRangeLabel(activeLecture)}{activeLecture.offering.room?` · ${activeLecture.offering.room}`:''}</p></div></header>
       <div className="dashboard-live-actions">
         <button data-ui="button-8" type="button" aria-expanded={livePhase==='confirm'} aria-controls="dashboard-live-attendance" onClick={requestLiveAttendance}><Check size={17}/><span>Besuch eintragen</span></button>
         <button data-ui="button-8" type="button" aria-expanded={liveChoices} aria-controls="dashboard-live-ratings" onClick={revealLiveRating}><BookOpenCheck size={17}/><span>Verständnis eintragen</span></button>

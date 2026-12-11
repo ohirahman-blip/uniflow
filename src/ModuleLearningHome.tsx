@@ -103,7 +103,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   const currentIds = new Set(currentModules.map(module=>module.id))
   const scopeFor=(id:string):'current'|'past'|'planned'|'all'=>currentIds.has(id)?'current':plannedModules.some(module=>module.id===id)?'planned':pastModules.some(module=>module.id===id)?'past':'all'
   const [selectedModule, setSelectedModule] = useState(()=>{if(initialModuleId||currentModuleId)return initialModuleId||currentModuleId||'';try{return localStorage.getItem(storageKey)||''}catch{return ''}})
-  const [moduleScope,setModuleScope]=useState<'current'|'past'|'planned'|'all'>('all')
+  const [moduleScope,setModuleScope]=useState<'current'|'past'|'planned'|'all'>('current')
   const [goalsOpen,setGoalsOpen]=useState(false)
   const scopes={current:{label:'Aktuelle Module',shortLabel:'Aktuell',icon:BookOpen,modules:currentModules},past:{label:'Vergangene Module',shortLabel:'Vergangen',icon:Archive,modules:pastModules},planned:{label:'Geplante Module',shortLabel:'Geplant',icon:CalendarClock,modules:plannedModules},all:{label:'Alle Module',shortLabel:'Alle',icon:Layers2,modules:available}}
   const visible=scopes[moduleScope].modules
@@ -128,7 +128,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   useEffect(()=>{
     if(previousDirectoryRequest.current===directoryRequest)return
     previousDirectoryRequest.current=directoryRequest
-    setDirectoryOpen(true);setModuleScope('all');setGoalsOpen(false);setModal(null)
+    setDirectoryOpen(true);setModuleScope('current');setGoalsOpen(false);setModal(null)
     moduleScroll.current=0;directoryScroll.current?.scrollTo({top:0})
   },[directoryRequest])
   const safeIndex = Math.max(0, visible.findIndex(module=>module.id===selectedModule))
@@ -291,3 +291,4 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
     </div>
   </main>
 }
+

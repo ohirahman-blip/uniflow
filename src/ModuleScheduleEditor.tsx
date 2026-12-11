@@ -449,10 +449,7 @@ export default function ModuleScheduleEditor({
   const editingOffering=editingGroup?.offerings.find(item=>item.id===editingSlotId)
   return <div className="screen secondary-screen module-detail-screen module-fast" style={{'--module-accent':module.color,'--mlh-accent':module.color} as CSSProperties}>
     {createPortal(<button data-ui="glass-icon" type="button" className="module-editor-back" onClick={onBack} aria-label="Zurück"><ArrowLeft size={20}/></button>,document.body)}
-    <div className="module-detail-heading module-cover-heading">
-      {module.coverImage&&<img src={module.coverImage} alt="" className="module-heading-image"/>}
-      <div><h1>{module.name}</h1>{semesterLabel&&<p className="module-semester-label">{semesterLabel}</p>}</div>
-    </div>
+    {semesterLabel&&<p className="module-editor-semester">{semesterLabel}</p>}
     <button data-ui="special-6" type="button" className="module-meta-open" onClick={()=>setAdvanced(true)}><PenLine size={17}/><span><strong>Modulangaben bearbeiten</strong><small>Name, Status, Leistungspunkte, Farbe und Kursbild</small></span><ChevronDown size={17}/></button>
     {advanced&&<ModuleOverlay title="Modulangaben bearbeiten" accent={module.color} onClose={()=>setAdvanced(false)}><div className="module-meta-popup"><div className="module-fast-meta-grid">
         <label>Name<input data-ui="field-1" value={module.name} onChange={e=>onUpdateModule({...module,name:e.target.value})}/></label>

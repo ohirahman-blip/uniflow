@@ -1,0 +1,100 @@
+/* Shared surfaces and gestures, including the fixed learning/plan viewports. */
+@layer uniflow-controls {
+  [data-ui='glass-icon']{
+    border:0!important;border-radius:14px!important;
+    background:var(--uf-calm-surface-strong)!important;color:var(--ui-text)!important;
+    box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  .sidebar-identity>[data-ui='glass-icon']{background:transparent!important;box-shadow:none!important}
+  .learning-fixed-copy h1{font-size:18px!important;line-height:1.35!important}
+  .module-fast{padding-top:calc(var(--page-header-top) + 52px)!important}
+  .module-editor-semester{margin:0 0 18px;color:var(--ui-muted);font:400 12px/1.5 var(--ui-font-family)}
+
+  /* Match the quick-entry accordion on both expansion and collapse. */
+  .dashboard-live-reveal{
+    transform:none!important;
+    transition:grid-template-rows 360ms cubic-bezier(.2,.8,.2,1),opacity 220ms ease!important;
+    margin-top:0!important;
+  }
+  .dashboard-live-reveal>div{min-height:0;overflow:hidden}
+  .dashboard-live-reveal>div>div{margin-top:10px}
+
+  .screen-calendar .calendar-sticky-header,
+  .screen-calendar .calendar-sticky-header>.calendar-compact-toolbar,
+  .screen-calendar .calendar-week-expander,
+  .screen-calendar .calendar-inline-weeks,
+  .screen-calendar .calendar-expand-handle{
+    background:var(--uf-calm-page)!important;background-image:none!important;box-shadow:none!important;
+  }
+  .screen-calendar .calendar-course-expansion .wallet-cards{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+  }
+  .screen-calendar .calendar-course-expansion .wallet-card:only-child{grid-column:1/-1}
+  .screen-calendar .calendar-course-expansion .wallet-card{
+    min-width:0!important;background:transparent!important;background-image:none!important;
+    transition:none!important;transform:none!important;box-shadow:none!important;
+  }
+  .screen-calendar .calendar-course-expansion .wallet-card:is(:hover,:active,:focus-visible){
+    background:transparent!important;transform:none!important;filter:none!important;box-shadow:none!important;
+  }
+  .screen-calendar .calendar-course-expansion .wallet-card.wallet-card-picked{
+    background:var(--wallet-accent)!important;color:var(--wallet-ink)!important;
+  }
+  .screen-calendar .calendar-course-expansion .wallet-card:is(:hover,:focus-visible):not(.wallet-card-picked) :is(.wallet-card-top,small,.wallet-card-caption){color:inherit!important}
+  .screen-calendar .calendar-course-expansion .wallet-card:focus-visible{outline:2px solid var(--wallet-accent)!important;outline-offset:2px}
+  .screen-calendar .calendar-course-expansion .wallet-card :is(strong,small,.wallet-card-caption){white-space:normal!important;overflow-wrap:anywhere;line-height:1.45!important}
+
+  /* Solid fills throughout the learning cards and dashboard. */
+  .mlh-home,.overview-dashboard-clean,.module-detail-screen,.settings-screen{background:var(--uf-calm-page)!important;background-image:none!important}
+  .mlh-slider-window .mlh-focus-card,
+  .mlh-running-timer,
+  .overview-dashboard-clean :is(.overview-current-event,.overview-upcoming,.overview-learning-map,.overview-learning-card){background:var(--uf-calm-surface)!important;background-image:none!important}
+  .mlh-slider-window .mlh-focus-card::before{background:none!important}
+  .mlh-slider-window .mlh-focus-card.has-cover::before{background:#0009!important}
+  .mlh-glow,.app-root .app-main::before,.settings-screen::before,.screen-calendar::before,.module-detail-screen::before{display:none!important}
+  .mlh-directory-list>[data-ui='special-1']::before{background:none!important}
+  .mlh-directory-list>[data-ui='special-1']:has(.mlh-course-image)::before{background:#0007!important}
+  .overview-learning-stop:not(:last-child)::before{background:var(--study-color)!important}
+  .mlh-running-timer::before,.mlh-running-timer::after{background:none!important}
+  .module-fast-quick,.module-fast-quick-preview,.module-cover-input .module-cover-picker{background:var(--uf-calm-surface)!important;background-image:none!important}
+
+  /* Tab taps stay still. The existing bottom indicator keeps its own motion. */
+  .uf-page-stage:is(.uf-page-overview,.uf-page-dashboard,.uf-page-calendar,.uf-page-friends){animation:none!important;transform:none!important}
+  .uf-page-stage>.screen{translate:var(--page-swipe-offset,0px) 0;transition:translate 220ms cubic-bezier(.2,.8,.2,1)}
+  .uf-page-stage.is-page-dragging>.screen{transition:none!important;user-select:none;-webkit-user-select:none}
+  .uf-page-motion-swipe.uf-page-enter-forward>.screen{animation:page-swipe-forward 300ms cubic-bezier(.2,.8,.2,1) both!important}
+  .uf-page-motion-swipe.uf-page-enter-backward>.screen{animation:page-swipe-backward 300ms cubic-bezier(.2,.8,.2,1) both!important}
+  .uf-page-motion-tap :is(.overview-dashboard,.friends-page,.friends-heading){animation:none!important}
+
+  .overview-attendance-overlay{animation:routine-backdrop-in 220ms ease both}
+  .overview-attendance-fullscreen{animation:routine-page-in 360ms cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 20%}
+
+  .goal-editor-page{
+    position:fixed;inset:0;z-index:220;display:flex;flex-direction:column;box-sizing:border-box;
+    height:var(--app-viewport-height,100dvh);padding:calc(18px + env(safe-area-inset-top,0px)) clamp(18px,5vw,56px) env(safe-area-inset-bottom,0px);
+    background:var(--uf-calm-page);color:var(--ui-text);font-family:var(--ui-font-family);animation:goal-editor-in 260ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  .goal-editor-page>header{display:flex;align-items:center;gap:12px;flex-shrink:0;width:100%;max-width:720px;margin:0 auto 18px}
+  .goal-editor-page h1{margin:0;font:550 20px/1.4 var(--ui-font-family)}
+  .goal-editor-content{flex:1;min-height:0;width:100%;max-width:720px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
+  .goal-editor-content.profile-goals .study-goal-form{display:grid!important;gap:18px!important;width:100%;box-sizing:border-box;margin:0!important;padding:20px!important;background:var(--uf-calm-surface)!important;border:0!important;border-radius:18px!important}
+  .goal-editor-content .study-goal-form>label{display:grid;gap:8px;font-size:13px}
+  .goal-editor-content .study-goal-form input:not([type='checkbox']){box-sizing:border-box;width:100%;min-height:46px}
+  .goal-editor-content .study-goal-form fieldset{min-width:0;margin:0;padding:14px;border:0;border-radius:14px;background:var(--uf-calm-surface-strong)}
+  .goal-editor-content .goal-module-choice{display:flex;align-items:center;gap:10px;padding-block:10px}
+  .goal-editor-content .goal-module-choice>span{display:grid;gap:4px}
+  .goal-editor-content .goal-module-choice small{font-size:11px;color:var(--ui-muted)}
+  .goal-editor-content .goal-form-actions{display:flex;flex-wrap:wrap;gap:10px}
+  .goal-editor-content .goal-form-actions>button{flex:1;min-height:44px}
+  html[data-keyboard-open='true'] .goal-editor-page{top:var(--dialog-viewport-top)!important;bottom:auto!important;height:var(--dialog-viewport-height)!important}
+  @media(max-width:720px){.screen-calendar .calendar-course-expansion .wallet-card{padding:10px!important}}
+  @media(prefers-reduced-motion:reduce){
+    .dashboard-live-reveal,.uf-page-stage>.screen{transition:none!important}
+    .uf-page-motion-swipe>.screen,.overview-attendance-overlay,.overview-attendance-fullscreen,.goal-editor-page{animation:none!important}
+  }
+}
+@keyframes page-swipe-forward{from{translate:20% 0;opacity:.7}to{translate:0 0;opacity:1}}
+@keyframes page-swipe-backward{from{translate:-20% 0;opacity:.7}to{translate:0 0;opacity:1}}
+@keyframes routine-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes routine-page-in{from{opacity:0;translate:0 24px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
+@keyframes goal-editor-in{from{opacity:0;translate:24px 0}to{opacity:1;translate:0 0}}
