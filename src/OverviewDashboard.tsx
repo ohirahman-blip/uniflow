@@ -12,7 +12,7 @@ import {addDays,dateString,formatDate,isAssessment,minutes,occurrencesOn,selecte
 import StudyUtilities from './StudyUtilities'
 import UniflowPicker from './UniflowPicker'
 // Temporarily disabled; retained so the rotating welcome can be restored.
-const SHOW_DASHBOARD_GREETING=false,SHOW_UPCOMING_ASSESSMENTS=false
+const SHOW_DASHBOARD_GREETING=false
 type WelcomeTarget='learning'|'tasks'|'calendar'|'friends'
 const welcomePrompts=[
   {id:'hello' as const},
@@ -41,8 +41,7 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
   useEffect(()=>{if(!adding)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setAdding(false)};window.addEventListener('keydown',close);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',close)}},[adding])
   const day=dateString(clock)
   const tasks=data.studyTasks||[],pending=tasks.filter(task=>!task.completedAt).sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||a.createdAt.localeCompare(b.createdAt))
-  const upcoming=data.assessments.filter(item=>!item.completed&&(!item.date||item.date>=day)&&selectedAssessment(item,data.assessments)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.from||'').localeCompare(b.from||''))
-  const homework=upcoming.find(item=>item.type==='homework'),exam=upcoming.find(item=>item.type==='exam')
+  const upcoming=data.assessments.filter(item=>!item.completed&&item.date&&item.date>=day&&selectedAssessment(item,data.assessments)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.from||'').localeCompare(b.from||'')||a.title.localeCompare(b.title)).slice(0,3)
   const moduleFor=(id?:string)=>data.modules.find(module=>module.id===id)
   const teachingOfferings=data.offerings.filter(item=>!isAssessment(item.category)&&item.category!=='Freies Lernen')
   const todayOccurrences=occurrencesOn(teachingOfferings,day).filter(item=>!item.cancelled).sort((a,b)=>a.from.localeCompare(b.from))
@@ -119,7 +118,16 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
     })}</ul>}
   </section>
   const nextEventCard=<button data-ui="special-6" className="overview-current-event" style={{'--current-color':nextColor,'--current-ink':dashboardInk(nextColor)} as CSSProperties} disabled={!nextLesson} onClick={()=>nextLesson&&onLearning(nextLesson.offering.moduleId)}><CalendarDays size={25}/><span><small>Nächste Veranstaltung</small><strong>{nextLesson?(moduleFor(nextLesson.offering.moduleId)?.name||nextLesson.offering.name):'Keine weitere Veranstaltung'}</strong>{nextLesson&&<><b>{nextLesson.offering.room||'Raum noch offen'}</b><time>{nextLesson.date!==day?`${formatDate(nextLesson.date,{weekday:'short',day:'numeric',month:'short'})} · `:''}{timeRangeLabel(nextLesson)}</time></>}</span></button>
-  const upcomingStack=<div className="overview-upcoming-stack">{([{kind:'exam',icon:GraduationCap,label:'Nächste Prüfung',item:exam},{kind:'homework',icon:BookOpenCheck,label:'Nächste Hausaufgabe',item:homework}] as const).map(entry=><button data-ui="special-6" className="overview-upcoming" key={entry.kind} disabled={!entry.item} onClick={()=>entry.item&&onAssessment(entry.item)}><entry.icon size={20}/><span><small>{entry.label}</small><strong>{entry.item?.title||'Nichts offen'}</strong>{entry.item&&<b><span>{moduleFor(entry.item.moduleId)?.name||'Modul'}</span><time>{entry.item.date?formatDate(entry.item.date,{day:'numeric',month:'short'}):'Ohne Termin'}</time></b>}</span></button>)}</div>
+  const upcomingStack=<section className="overview-assessments" aria-label="Anstehende Prüfungen und Hausaufgaben">
+    <h2>Nächste Prüfungen und Hausaufgaben</h2>
+    {upcoming.length?<div className="overview-upcoming-stack">{upcoming.map(item=>{
+      const Icon=item.type==='exam'?GraduationCap:BookOpenCheck
+      return <button data-ui="special-6" className="overview-upcoming" key={item.id} onClick={()=>onAssessment(item)}>
+        <Icon size={20}/><span><small>{item.type==='exam'?'Prüfung':'Hausaufgabe'}</small><strong>{item.title}</strong>
+        <b><span>{moduleFor(item.moduleId)?.name||'Modul'}</span><time dateTime={item.date||undefined}>{item.date?formatDate(item.date,{day:'numeric',month:'short',year:'numeric'}):''}</time></b></span>
+      </button>
+    })}</div>:<p className="overview-quiet">Keine anstehenden Prüfungen oder Hausaufgaben.</p>}
+  </section>
   const activeModule=moduleFor(activeLecture?.offering.moduleId),activeTitle=activeModule?.name||activeLecture?.offering.name||'deiner Veranstaltung',activeColor=activeModule?.color||'#e8e8eb'
   const liveSubtitle=activeLecture?`Ab ${timeRangeLabel(activeLecture)}${activeLecture.offering.room?` im Raum ${activeLecture.offering.room}`:''}`:''
   const requestLiveAttendance=()=>{setLiveChoices(false);setLivePhase(current=>current==='confirm'?'attendance':'confirm');window.clearTimeout(liveTimer.current);liveTimer.current=window.setTimeout(()=>setLivePhase('attendance'),3000)}
@@ -160,7 +168,8 @@ export default function OverviewDashboard({studyPlan,onStudyPlan,data,onProfile,
       </div></div>
       {liveFeedback&&<small className="dashboard-live-feedback" role="status"><Check size={13}/>{liveFeedback}</small>}
     </section>}
-    <section className="overview-now-grid" aria-label="Heute und demnächst">{nextEventCard}{SHOW_UPCOMING_ASSESSMENTS&&upcomingStack}</section>
+    <section className="overview-now-grid" aria-label="Nächste Veranstaltung">{nextEventCard}</section>
+    {upcomingStack}
     <section className="overview-learning-section" aria-label="Dein täglicher Lernplan"><header><h2><BookOpenCheck size={18}/>Täglicher Lernplan</h2>{dailyStudyBundles.length>0&&<strong>{Math.round(openStudyBundles.reduce((sum,bundle)=>sum+bundle.minutes,0))} Min. offen</strong>}</header><div className="overview-learning-map">{dailyStudyBundles.length>0?<><div className="overview-learning-route">{openStudyBundles.map(renderStudyBundle)}</div>{completedStudyBundles.length>0&&<details className="overview-learning-completed"><summary>{completedStudyBundles.length} abgeschlossen</summary><div className="overview-learning-route">{completedStudyBundles.map((bundle,index)=>renderStudyBundle(bundle,openStudyBundles.length+index))}</div></details>}</>:<div className="overview-learning-empty"><i><Check size={17}/></i><span><strong>{studyPlan.preferences.enabled?'Heute ist deine Lernroute frei.':'Der Lernplan ist pausiert.'}</strong><small>{studyPlan.preferences.enabled?'Kein Tagespaket offen – Zeit zum Durchatmen.':'Du kannst ihn in den Einstellungen wieder einschalten.'}</small></span></div>}</div></section>
     <section className="overview-tasks overview-tasks-focus"><header><h2><ClipboardList size={18}/>{todaysTasks.length?'Heute fällig':'Offene Aufgaben'}</h2><button data-ui="button-8" onClick={()=>setAdding(true)} aria-expanded={adding} aria-haspopup="dialog"><Plus size={17}/>Aufgabe</button></header><div>{dashboardTasks.map(renderTask)}</div>{!dashboardTasks.length&&<p className="overview-quiet">Keine offenen To-dos.</p>}</section>
     {adding&&createPortal(<div className="mlh-overlay overview-task-overlay" onPointerDown={event=>{if(event.target===event.currentTarget)setAdding(false)}}><section className="mlh-sheet overview-task-dialog" role="dialog" aria-modal="true" aria-label="Aufgabe hinzufügen"><i className="mlh-sheet-handle" aria-hidden="true"/><header><h2>Aufgabe hinzufügen</h2><button data-ui="button-4" type="button" aria-label="Schließen" onClick={()=>setAdding(false)}><X size={19}/></button></header><form className="overview-new-task" onSubmit={event=>{event.preventDefault();if(!title.trim())return;onAddTask(moduleId,title.trim(),dueDate||undefined);setTitle('');setDueDate('');setAdding(false)}}><label>Aufgabe<input data-ui="field-1" autoFocus value={title} onChange={event=>setTitle(event.target.value)} placeholder="Was möchtest du erledigen?"/></label><label>Modul · optional<UniflowPicker label="Modul zuordnen" value={moduleId} onChange={setModuleId} options={[{value:'',label:'Allgemein – ohne Modul'},...data.modules.filter(module=>!module.hidden).map(module=>({value:module.id,label:module.name}))]}/></label><label>Termin · optional<UniflowPicker kind="date" label="Aufgabentermin" value={dueDate} onChange={setDueDate}/></label><button data-ui="button-1" type="submit">Aufgabe hinzufügen</button></form></section></div>,document.body)}
