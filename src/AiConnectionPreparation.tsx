@@ -41,8 +41,6 @@ const dateLabel = (date: string) => new Date(date).toLocaleDateString('de-DE')
 
 export default function AiConnectionPreparation() {
   const [connections, setConnections] = useState<Connection[]>([])
-  const [label, setLabel] = useState('')
-  const [days, setDays] = useState(30)
   const [propose, setPropose] = useState(false)
   const [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false)
@@ -68,17 +66,16 @@ export default function AiConnectionPreparation() {
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || !label.trim()) return
+    if (busy) return
     setBusy(true); setError(''); setSecret(''); setCopied('')
     try {
       const result = await connectionRequest('POST', {
-        label: label.trim(),
+        label: 'UniFlow KI',
         scopes: propose ? ['workspace:read', 'workspace:propose'] : ['workspace:read'],
-        expiresInDays: days
+        expiresInDays: 90
       })
       if (typeof result.token !== 'string') throw new Error('Der Server hat keinen Zugriffsschlüssel zurückgegeben.')
       setSecret(result.token)
-      setLabel('')
       await reload()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Verbindung konnte nicht erstellt werden.')
@@ -106,36 +103,33 @@ export default function AiConnectionPreparation() {
 
   return <section className="settings-section ai-connections">
     <h2><Plug size={18}/> Deine KI verbinden</h2>
-    <p className="quiet-copy">Erstelle einen eigenen Zugriffsschlüssel für einen kompatiblen MCP-Client mit Bearer-Authentifizierung. Clients mit OAuth-Anmeldung werden derzeit nicht unterstützt.</p>
-    <label>Schnittstellenadresse
-      <input data-ui="field-1" readOnly value={endpoint} onFocus={event => event.currentTarget.select()}/>
-    </label>
-    <button data-ui="button-8" type="button" onClick={() => void copy(endpoint, 'endpoint')}>
-      {copied === 'endpoint' ? <Check size={16}/> : <Copy size={16}/>} Adresse kopieren
-    </button>
+    <p className="quiet-copy">Erstelle einen Zugang für einen KI-Client, der eigene Bearer-Schlüssel unterstützt.</p>
     <form onSubmit={event => void create(event)}>
-      <h3>Verbindung erstellen</h3>
-      <label>Name der Verbindung
-        <input data-ui="field-1" value={label} maxLength={80} required placeholder="z. B. Mein KI-Client" onChange={event => setLabel(event.target.value)}/>
-      </label>
-      <label>Gültigkeit in Tagen
-        <input data-ui="field-1" type="number" min={1} max={90} required value={days} onChange={event => setDays(Number(event.target.value))}/>
-      </label>
-      <label className="ai-scope"><input type="checkbox" checked={propose} onChange={event => setPropose(event.target.checked)}/> Auch unspeicherte Eintragsentwürfe erlauben</label>
-      <p className="quiet-copy">Leserechte für Module, Semester und Termine sind enthalten. Private Notizen und Noten werden nicht übertragen. Entwürfe werden nicht gespeichert.</p>
-      <button data-ui="button-1" type="submit" disabled={busy || !label.trim()}>Schlüssel erstellen</button>
+      <button data-ui="button-1" type="submit" disabled={busy || !!secret}>{busy ? 'Wird erstellt …' : 'Verbindung erstellen'}</button>
+      <details>
+        <summary>Optionale Berechtigung</summary>
+        <label className="ai-scope"><input type="checkbox" checked={propose} onChange={event => setPropose(event.target.checked)}/> Auch Eintragsentwürfe erlauben</label>
+      </details>
+      <small className="quiet-copy">Leserechte für 90 Tage. Du kannst den Zugriff jederzeit widerrufen.</small>
     </form>
     {secret && <div className="ai-secret" role="status">
-      <strong>Schlüssel jetzt kopieren</strong>
-      <p className="quiet-copy">Er wird nur einmal angezeigt. Hinterlege ihn im Client als Bearer-Schlüssel und teile ihn nicht öffentlich.</p>
+      <strong>Schlüssel einmalig kopieren</strong>
+      <p className="quiet-copy">Hinterlege den Schlüssel im KI-Client als Bearer-Schlüssel.</p>
       <input data-ui="field-1" readOnly value={secret} onFocus={event => event.currentTarget.select()}/>
       <button data-ui="button-8" type="button" onClick={() => void copy(secret, 'secret')}>
         {copied === 'secret' ? <Check size={16}/> : <Copy size={16}/>} Schlüssel kopieren
       </button>
       <button data-ui="button-2" type="button" onClick={() => { setSecret(''); setCopied('') }}>Ausblenden</button>
     </div>}
+    <details>
+      <summary>Schnittstellenadresse</summary>
+      <input data-ui="field-1" readOnly value={endpoint} onFocus={event => event.currentTarget.select()}/>
+      <button data-ui="button-8" type="button" onClick={() => void copy(endpoint, 'endpoint')}>
+        {copied === 'endpoint' ? <Check size={16}/> : <Copy size={16}/>} Adresse kopieren
+      </button>
+    </details>
     <h3>Deine Verbindungen</h3>
-    {connections.length === 0 && <p className="quiet-copy">Keine Verbindungen vorhanden.</p>}
+    {connections.length === 0 && <p className="quiet-copy">Noch keine Verbindungen vorhanden.</p>}
     {connections.map(item => <div className="ai-connection-row" key={item.id}>
       <strong>{item.label}</strong>
       <small>{item.revoked_at ? 'Widerrufen' : new Date(item.expires_at).getTime() <= Date.now() ? 'Abgelaufen' : 'Gültig bis ' + dateLabel(item.expires_at)} · {item.scopes.includes('workspace:propose') ? 'Lesen und Entwürfe' : 'Lesen'}</small>
@@ -145,6 +139,7 @@ export default function AiConnectionPreparation() {
           <button data-ui="button-2" type="button" onClick={() => setRevokeId('')}>Abbrechen</button></div>
         : <button data-ui="button-2" type="button" disabled={busy} onClick={() => setRevokeId(item.id)}><Trash2 size={16}/> Zugriff widerrufen</button>)}
     </div>)}
+    <p className="quiet-copy">Clients mit OAuth-Anmeldung, darunter die direkte ChatGPT-Anbindung, werden derzeit nicht unterstützt.</p>
     {error && <p className="auth-error" role="alert">{error}</p>}
   </section>
 }
