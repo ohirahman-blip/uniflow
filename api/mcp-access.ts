@@ -4,7 +4,7 @@ import { bearer, mcpDatabase, MCP_SCOPES, prepareMcpRequest, tokenHash, type Mcp
 
 /** First-party management only: verified Supabase session, never an MCP key. */
 export default async function handler(req:VercelRequest,res:VercelResponse) {
-  if(!prepareMcpRequest(req,res))return
+  if(!prepareMcpRequest(req,res,true))return
   if(!['GET','POST','DELETE'].includes(req.method||'')){res.setHeader('Allow','GET, POST, DELETE, OPTIONS');return res.status(405).end()}
   try {
     const database=mcpDatabase()

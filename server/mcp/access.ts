@@ -16,13 +16,22 @@ export function bearer(req:VercelRequest) {
   const header = req.headers.authorization
   return typeof header === 'string' && /^Bearer /i.test(header) ? header.slice(7).trim() : ''
 }
-export function prepareMcpRequest(req:VercelRequest,res:VercelResponse) {
+export function prepareMcpRequest(req:VercelRequest,res:VercelResponse,management=false) {
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  if (process.env.UNIFLOW_MCP_ENABLED !== 'true') { res.status(404).json({error:'MCP is not enabled.'}); return false }
+  if (!management && process.env.UNIFLOW_MCP_ENABLED !== 'true') { res.status(404).json({error:'MCP is not enabled.'}); return false }
   const origin = req.headers.origin
   const allowed = (process.env.UNIFLOW_MCP_ALLOWED_ORIGINS || '').split(',').map(value=>value.trim()).filter(Boolean)
-  if (origin && (typeof origin !== 'string' || !allowed.includes(origin))) { res.status(403).json({error:'Origin not allowed.'}); return false }
+  // The first-party settings page may call its own origin without an allowlist entry.
+  const sameOrigin=typeof origin==='string' && (()=> {
+    try {
+      const url=new URL(origin)
+      const host=req.headers.host
+      return !!host && url.host===host && (url.protocol==='https:' ||
+        (url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname)))
+    } catch { return false }
+  })()
+  if (origin && (typeof origin !== 'string' || (!sameOrigin && !allowed.includes(origin)))) { res.status(403).json({error:'Origin not allowed.'}); return false }
   if (origin) { res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin') }
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, MCP-Protocol-Version')

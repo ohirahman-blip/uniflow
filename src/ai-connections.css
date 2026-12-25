@@ -1,0 +1,9 @@
+.ai-connections { display:flex; flex-direction:column; gap:12px; }
+.ai-connections h2,.ai-connections button { display:flex; align-items:center; gap:8px; }
+.ai-connections form,.ai-connections label,.ai-connection-row,.ai-secret { display:flex; flex-direction:column; gap:8px; }
+.ai-connections form,.ai-secret,.ai-connection-row { padding:14px 0; border-top:1px solid var(--border-color, #7775); }
+.ai-connections .ai-scope { flex-direction:row; align-items:center; }
+.ai-connections .ai-scope input { width:auto; }
+.ai-connections input { min-width:0; max-width:100%; }
+.ai-connection-row small { opacity:.75; }
+.ai-secret { overflow-wrap:anywhere; }
