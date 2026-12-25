@@ -14,7 +14,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     if(authError||!auth.user)return res.status(401).json({error:'Sign in to manage connections.'})
     const owner=auth.user.id
     if(req.method==='GET') {
-      const {data,error}=await database.from('uniflow_mcp_tokens').select('id,label,token_prefix,scopes,created_at,expires_at,last_used_at,revoked_at').eq('user_id',owner).order('created_at',{ascending:false}).limit(100)
+      const {data,error}=await database.from('uniflow_mcp_tokens').select('id,label,token_prefix,scopes,created_at,expires_at,last_used_at,revoked_at').eq('user_id',owner).is('revoked_at',null).order('created_at',{ascending:false}).limit(100)
       if(error)throw error
       return res.json({connections:data})
     }

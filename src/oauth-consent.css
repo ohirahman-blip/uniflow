@@ -1,0 +1,5 @@
+.oauth-page{min-height:100dvh;display:grid;place-items:center;padding:20px;background:#111;color:#eee}
+.oauth-card{width:min(100%,440px);padding:24px;border:1px solid #444;border-radius:20px;background:#202020;display:flex;flex-direction:column;gap:14px}
+.oauth-card h1,.oauth-card p{margin:0}.oauth-card form,.oauth-card label{display:flex;flex-direction:column;gap:10px}
+.oauth-card input,.oauth-card button{padding:12px;border:1px solid #555;border-radius:10px;background:#303030;color:#fff;font:inherit}
+.oauth-card button{cursor:pointer}.oauth-card button:disabled{opacity:.6}.oauth-card a{color:#ccc}.oauth-card [role=alert]{color:#ffb4b4}

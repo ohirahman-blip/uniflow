@@ -6,6 +6,7 @@ import { callMcpTool, McpInputError, visibleTools } from '../server/mcp/tools.js
 const versions=['2025-11-25','2025-06-18','2025-03-26']
 export default async function handler(req:VercelRequest,res:VercelResponse) {
   if(!prepareMcpRequest(req,res))return
+  if(!req.headers.authorization){res.setHeader('WWW-Authenticate','Bearer realm="uniflow-mcp", resource_metadata="'+(process.env.UNIFLOW_OAUTH_ISSUER || 'https://uniflow-jet.vercel.app').replace(/\/$/,'')+'/.well-known/oauth-protected-resource/api/mcp", scope="workspace:read"');return res.status(401).json({error:'Authorization required.'})}
   if(req.method!=='POST'){res.setHeader('Allow','POST, OPTIONS');return res.status(405).end()}
   if(!String(req.headers['content-type']||'').includes('application/json'))return res.status(415).json({error:'Use application/json.'})
   const accept=String(req.headers.accept||'')
@@ -24,7 +25,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
   const error=(code:number,message:string)=>res.json({jsonrpc:'2.0',id,error:{code,message}})
   try {
     const grant=await authenticateMcp(req)
-    if(!grant){res.setHeader('WWW-Authenticate','Bearer realm="uniflow-mcp"');return res.status(401).json({error:'A valid UniFlow MCP access key is required.'})}
+    if(!grant){res.setHeader('WWW-Authenticate','Bearer realm="uniflow-mcp", resource_metadata="'+(process.env.UNIFLOW_OAUTH_ISSUER || 'https://uniflow-jet.vercel.app').replace(/\/$/,'')+'/.well-known/oauth-protected-resource/api/mcp", scope="workspace:read"');return res.status(401).json({error:'A valid UniFlow MCP access key is required.'})}
     if(body.id===undefined) {
       if(body.method==='notifications/initialized'||body.method==='notifications/cancelled')return res.status(202).end()
       return res.status(400).json({error:'Unsupported notification.'})

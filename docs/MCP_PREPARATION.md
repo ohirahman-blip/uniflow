@@ -1,24 +1,19 @@
-# KI-Verbindungen über MCP
+# UniFlow OAuth für MCP
 
-Unter Einstellungen → Deine KI verbinden lassen sich scoped Zugriffsschlüssel erstellen und widerrufen. Der Schlüssel wird einmal angezeigt. Er ist für Clients mit benutzerdefiniertem Bearer-Header vorgesehen. OAuth und eine direkte Einrichtung als ChatGPT-Connector werden noch nicht unterstützt.
+ChatGPT und Claude können UniFlow über einen benutzerdefinierten Remote-MCP-Connector verbinden. Als Adresse `https://uniflow-jet.vercel.app/api/mcp` eintragen. Im OAuth-Dialog mit dem UniFlow-Konto anmelden und den angezeigten Zugriff erlauben.
 
 ## Einrichtung
 
-1. Im SQL Editor des zugehörigen Supabase-Projekts `supabase/migrations/20261125_uniflow_mcp_preparation.sql` ausführen, sofern noch nicht angewendet.
-2. In Vercel `SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` ausschließlich serverseitig bereitstellen. Den Service-Role-Schlüssel niemals in eine VITE-Variable oder einen KI-Client übernehmen.
-3. `UNIFLOW_MCP_ENABLED=true` für die gewünschte Umgebung setzen. Bei externen Browser-Clients zusätzlich `UNIFLOW_MCP_ALLOWED_ORIGINS` mit den exakten vertrauenswürdigen Origins setzen. Die eigene Website ist automatisch erlaubt. Danach den geänderten Server-Stand bereitstellen.
-4. In den Einstellungen einen Schlüssel mit den gewünschten Rechten erstellen. Im kompatiblen Client die angezeigte Adresse und `Authorization: Bearer <Schlüssel>` verwenden.
+Die Migration `20261225125050_uniflow_mcp_oauth.sql` muss nach der MCP-Grundmigration angewendet sein. Die Vercel-Variablen `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` und `UNIFLOW_MCP_ENABLED=true` bleiben serverseitig. Der Standard-Issuer ist `https://uniflow-jet.vercel.app`. Für eine andere Installation `UNIFLOW_OAUTH_ISSUER` und die öffentlich erreichbare HTTPS-Adresse setzen. Bei einer Änderung des Issuers müssen Clients neu verbinden.
 
-Die Verwaltungsroute ist für angemeldete Konten verfügbar, sobald die Datenbank eingerichtet ist. Der MCP-Endpunkt bleibt bis zur Aktivierung der Umgebungsvariable deaktiviert. Schlüssel laufen nach 1–90 Tagen ab und lassen sich sofort widerrufen.
+Der Server veröffentlicht OAuth- und Ressourcenmetadaten, unterstützt dynamische Client-Registrierung, PKCE mit S256 und rotierende Refresh-Tokens. Zugriffstokens gelten eine Stunde. Refresh-Tokens gelten 30 Tage ab Ausgabe. Die Einwilligung wird mit der bestehenden UniFlow-Anmeldung erteilt.
+
+## Berechtigungen
+
+`workspace:read` erlaubt das Lesen von Modulen, Semestern und gespeicherten Terminen. `workspace:propose` erlaubt zusätzlich ungespeicherte Entwürfe. Private Notizen und Noten werden nicht ausgegeben. Änderungen am Workspace sind deaktiviert. Zugriffe lassen sich in den UniFlow-Einstellungen widerrufen.
+
+Die Verfügbarkeit benutzerdefinierter Connectoren hängt vom jeweiligen ChatGPT- oder Claude-Konto und dessen Einstellungen ab. Die Verbindung wird im jeweiligen KI-Client hinzugefügt.
 
 ## Lokale Entwicklung
 
-`npm run dev` startet auch die lokalen MCP-API-Routen. Für die serverseitigen Routen die oben genannten Supabase-Werte und bei Bedarf das Aktivierungsflag in `.env.local` setzen. Diese Datei nicht einchecken. Die bestehenden öffentlichen VITE-Supabase-Werte bleiben für die Anmeldung erforderlich.
-
-## Umfang
-
-Leserechte umfassen Module, Semester und gespeicherte Termine, Prüfungen, Hausaufgaben und Aufgaben. Private Notizen und Noten werden nicht ausgegeben. Terminserien werden als gespeicherte Definitionen geliefert. Die Daten eignen sich daher nicht zur verbindlichen Prüfung freier Zeitfenster.
-
-Optional können Clients validierte Eintragsentwürfe anfordern. Entwürfe werden nicht gespeichert. Änderungen am Workspace sind über MCP weiterhin deaktiviert. Eine spätere Schreibfunktion benötigt eine Bestätigung in UniFlow und einen Schutz vor konkurrierenden Änderungen.
-
-Die bestehenden DeepSeek-Funktionen für Empfehlungen und Schnelleingabe bleiben unverändert. Die MCP-Verbindung ist unabhängig davon.
+`npm run dev` stellt die API-Routen lokal bereit. Für lokale OAuth-Weiterleitungen `UNIFLOW_OAUTH_ISSUER` auf die lokale Origin setzen. Externe KI-Clients benötigen eine erreichbare HTTPS-Adresse. Server-Schlüssel ausschließlich in `.env.local` hinterlegen und nicht einchecken.
