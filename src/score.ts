@@ -1,5 +1,5 @@
-import { addDays, candidateOccurrencesOn, isAssessment, type AppData, type Occurrence, type Semester } from './model'
-import { lessonKeyForOccurrence, type ScoreEvent } from './learning'
+import { addDays, candidateOccurrencesOn, isAssessment, type AppData, type Occurrence, type Semester } from './model.js'
+import { lessonKeyForOccurrence, type ScoreEvent } from './learning.js'
 
 export const SCORE_RULES = {
   moduleCreated: 100,

@@ -3,7 +3,7 @@ import { Check, Copy, Plug } from 'lucide-react'
 import { supabase } from './supabase'
 import './ai-connections.css'
 
-type Connection = { id:string; label:string; revoked_at:string|null }
+type Connection = { id:string; label:string; scopes:string[]; revoked_at:string|null }
 async function request(method:'GET'|'DELETE', id?:string) {
   if (!supabase) throw new Error('Supabase ist noch nicht verbunden.')
   const {data} = await supabase.auth.getSession()
@@ -43,13 +43,13 @@ export default function AiConnectionPreparation() {
   }
   return <section className="settings-section ai-connections">
     <h2><Plug size={18}/> Deine KI verbinden</h2>
-    <p className="quiet-copy">Kopiere die Adresse und füge sie in ChatGPT oder Claude als benutzerdefinierten MCP-Connector hinzu. Anschließend meldest du dich bei UniFlow an und erlaubst den Zugriff.</p>
+    <p className="quiet-copy">Kopiere die Adresse und füge sie in ChatGPT oder Claude als benutzerdefinierten MCP-Connector hinzu. Anschließend meldest du dich bei UniFlow an und wählst für Schreibzugriff „Planung erlauben“. Bestehende Lesezugänge dafür im KI-Client neu verbinden und die Werkzeugliste aktualisieren.</p>
     <label>MCP-Adresse<input data-ui="field-1" readOnly value={endpoint} onFocus={event => event.currentTarget.select()}/></label>
     <button data-ui="button-1" type="button" onClick={() => void copy()}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? 'Adresse kopiert' : 'Adresse kopieren'}</button>
     <h3>Deine Verbindungen</h3>
     {!connections.some(c=>!c.revoked_at) && <p className="quiet-copy">Keine aktiven Zugänge vorhanden.</p>}
     {connections.filter(c=>!c.revoked_at).map(c=><div className="ai-connection-row" key={c.id}>
-      <strong>{c.label}</strong>
+      <div><strong>{c.label}</strong><br/><small>{c.scopes.includes('workspace:write')?'Lesen und Bearbeiten':c.scopes.includes('workspace:propose')?'Entwürfe ohne Speichern':'Nur lesen'}</small></div>
       {confirm===c.id ? <div><p>Zugriff widerrufen?</p><button data-ui="button-2" disabled={busy} onClick={()=>void revoke(c.id)}>Widerrufen</button><button data-ui="button-2" onClick={()=>setConfirm('')}>Abbrechen</button></div>
         : <button data-ui="button-2" onClick={()=>setConfirm(c.id)}>Zugriff widerrufen</button>}
     </div>)}

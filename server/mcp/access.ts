@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
-export const MCP_SCOPES = ['workspace:read', 'workspace:propose'] as const
+export const MCP_SCOPES = ['workspace:read', 'workspace:propose', 'workspace:write'] as const
 export type McpScope = typeof MCP_SCOPES[number]
 export type McpGrant = { id:string;user_id:string;scopes:McpScope[] }
 export const tokenHash = (token:string) => createHash('sha256').update(token).digest('hex')

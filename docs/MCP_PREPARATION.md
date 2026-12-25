@@ -4,13 +4,21 @@ ChatGPT und Claude können UniFlow über einen benutzerdefinierten Remote-MCP-Co
 
 ## Einrichtung
 
-Die Migration `20261225125050_uniflow_mcp_oauth.sql` muss nach der MCP-Grundmigration angewendet sein. Die Vercel-Variablen `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` und `UNIFLOW_MCP_ENABLED=true` bleiben serverseitig. Der Standard-Issuer ist `https://uniflow-jet.vercel.app`. Für eine andere Installation `UNIFLOW_OAUTH_ISSUER` und die öffentlich erreichbare HTTPS-Adresse setzen. Bei einer Änderung des Issuers müssen Clients neu verbinden.
+Nach der MCP-Grundmigration zuerst `20261225125050_uniflow_mcp_oauth.sql` und anschließend `20261225141000_uniflow_mcp_planning.sql` anwenden. Die Vercel-Variablen `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` und `UNIFLOW_MCP_ENABLED=true` bleiben serverseitig. Der Standard-Issuer ist `https://uniflow-jet.vercel.app`. Für eine andere Installation `UNIFLOW_OAUTH_ISSUER` und die öffentlich erreichbare HTTPS-Adresse setzen. Bei einer Änderung des Issuers müssen Clients neu verbinden.
 
 Der Server veröffentlicht OAuth- und Ressourcenmetadaten, unterstützt dynamische Client-Registrierung, PKCE mit S256 und rotierende Refresh-Tokens. Zugriffstokens gelten eine Stunde. Refresh-Tokens gelten 30 Tage ab Ausgabe. Die Einwilligung wird mit der bestehenden UniFlow-Anmeldung erteilt.
 
 ## Berechtigungen
 
-`workspace:read` erlaubt das Lesen von Modulen, Semestern und gespeicherten Terminen. `workspace:propose` erlaubt zusätzlich ungespeicherte Entwürfe. Private Notizen und Noten werden nicht ausgegeben. Änderungen am Workspace sind deaktiviert. Zugriffe lassen sich in den UniFlow-Einstellungen widerrufen.
+`workspace:read` erlaubt Lesen und Kalenderabfragen. `workspace:propose` erzeugt ungespeicherte Entwürfe. Für dauerhafte Änderungen muss der Client `workspace:read workspace:write` anfordern und die angemeldete Person im OAuth-Dialog „Planung erlauben“ aktivieren. Vorhandene Lesetokens bleiben beim Aktualisieren auf Lesen beschränkt. Im Client neu verbinden und die Werkzeuge neu laden. In UniFlow lassen sich Zugriffe widerrufen. Noten, Notizen und Titelbilder erscheinen in keiner Tool-Antwort.
+
+## Planung mit Dot
+
+1. Module, Semester, LP-Ziele und Einträge mit `uniflow_list_*` laden. Die Antwort enthält `revision` und `canWrite`. Mit `uniflow_list_calendar` höchstens 62 Tage pro Abfrage auflösen. Bei weiteren Ergebnissen `nextOffset` verwenden. Termine und Fristen gelten in Berliner Ortszeit.
+2. Mit `uniflow_save_*` anlegen oder über die konkrete ID einzelne Felder ändern. Aufgaben, Hausaufgaben und Prüfungen über `completed` abschließen oder wieder öffnen. Mit `alternativeOf` eine weitere Prüfungsoption oder Veranstaltungsgruppe anlegen. Bei Prüfungen den gewünschten Versuch mit `choose` auswählen.
+3. Für einzelne Vorkommen `eventId` und `origin` aus dem Kalender verwenden. `uniflow_change_occurrence` unterstützt Verschieben, Ausfall, Wiederherstellen, Pausieren und Gruppenwechsel. `single` gilt einmal, `future` ab diesem Vorkommen. Bei Gruppenwechseln werden gemeinsame Wochen berücksichtigt. `uniflow_record_visit` speichert Besuch und Verständnis getrennt für denselben Wocheninhalt aller Alternativgruppen.
+4. Zum Löschen mit `uniflow_delete` die Art und ID angeben. Bei Terminen ausdrücklich zwischen einzeln, ab Datum und gesamter Reihe wählen. Semester mit verknüpften Terminen oder Prüfungen bleiben geschützt. Beim Löschen eines leeren Semesters entfallen die betreffenden Modulzuordnungen.
+5. Schreibaufrufe der Reihe nach senden und jeweils die letzte `revision` übernehmen. Nur `saved: true` bestätigt das Speichern. Nach Konflikten oder unklaren Antworten den Stand erneut lesen. Die App übernimmt Änderungen beim Fokuswechsel und kontrolliert im Vordergrund alle 30 Sekunden die externe Revision. Bei parallelen lokalen Änderungen ist vor dem Übernehmen des Cloud-Stands ein lokales Backup möglich.
 
 Die Verfügbarkeit benutzerdefinierter Connectoren hängt vom jeweiligen ChatGPT- oder Claude-Konto und dessen Einstellungen ab. Die Verbindung wird im jeweiligen KI-Client hinzugefügt.
 

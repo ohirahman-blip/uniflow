@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, Clock3, Download, Grip, Info, Plus, RotateCcw, Search, Settings2, Trash2, PauseCircle, Upload, X, LogOut, RefreshCw, Layers2, CalendarCheck2, ClipboardList, GraduationCap, PenLine, Sparkles, Star, Focus, ChevronLeft, ChevronRight, House, Users } from 'lucide-react'
 import { acronym, assessmentBaseTitle, assessmentComponentKey, candidateOccurrencesOn, occurrenceAtOrigin, selectedAssessment, setOfferingAttendance, suspendOffering, undoSingleChoice, removeOfferingGroup, findMainForInactive, sameContent, linkedCandidates, chooseOffering, intersects, isAssessment, separateAssessments, addDays, colors, currentSemesterDates, emptyData, examVisibilityEnd, formatDate, fromDate, inferOfferingCategory, loadData, migrateLegacy, minutes, moveOccurrence, occurrencesOn, overlaps, semesterFromStart, semesterNumber, semesterStartsBetween, STORE, timeString, today, uid, upsertAssessment, weekStart, weekday, type Alternative, type Assessment, type AppData, type CalendarView, type CreditGoal, type Degree, type Occurrence, type Offering, type Repeat, type Semester, type StudyModule } from './model'
-import { supabase, signOutApple, sendEmailCode, verifyEmailCode, fetchCatalog, fetchAdminAccounts, isAdmin, cloudSave, cloudLoad, updatePremium, fetchOwnPremium, publishFriendStatus, type UniversityRow, type DegreeCatalogRow, type ModuleCatalogRow, type AccountRow } from './supabase'
+import { supabase, signOutApple, sendEmailCode, verifyEmailCode, fetchCatalog, fetchAdminAccounts, isAdmin, cloudSave, cloudLoad, PlannerConflict, plannerRevision, updatePremium, fetchOwnPremium, publishFriendStatus, type UniversityRow, type DegreeCatalogRow, type ModuleCatalogRow, type AccountRow } from './supabase'
 import type { User } from '@supabase/supabase-js'
 import ModuleScheduleEditor from './ModuleScheduleEditor'
 import ModuleCoverInput from './ModuleCoverInput'
@@ -1497,6 +1497,7 @@ export default function App() {
   const activeUserRef = useRef<string | null>(null)
   const authEpoch = useRef(0)
   const savedSnapshot = useRef('')
+  const [plannerConflict,setPlannerConflict]=useState(false)
   const saveSequence = useRef<Promise<void>>(Promise.resolve())
 
   const loadUserWorkspace = async (next: User, epoch: number) => {
@@ -1517,6 +1518,7 @@ export default function App() {
         }
       } catch { /* Corrupt local cache must not replace valid cloud data. */ }
       const loaded = remote && local ? (local.lastUpdate > remote.lastUpdate ? local : remote) : remote || local || { ...emptyData }
+      setPlannerConflict(!!(remote&&local&&loaded===local&&remote.plannerRevision!==local.plannerRevision))
       savedSnapshot.current = raw !== null ? JSON.stringify(raw) : '' // Persist normalized legacy assessments on next autosave
       setData(loaded)
       setOnboarding(!loaded.activeDegreeId)
@@ -1551,6 +1553,7 @@ export default function App() {
       setCloudError('')
       setCloudStatus('loading')
       savedSnapshot.current = ''
+      setPlannerConflict(false)
       setAuthReady(true)
       if (next) window.setTimeout(() => { if (epoch === authEpoch.current) void loadUserWorkspace(next, epoch) }, 0)
     }
@@ -1582,7 +1585,7 @@ export default function App() {
     const uid = user.id
     const snapshot = JSON.stringify(data)
     localStorage.setItem(STORE + '-user-' + uid, snapshot)
-    if (snapshot === savedSnapshot.current) return
+    if (plannerConflict || snapshot === savedSnapshot.current) return
     const epoch = authEpoch.current
     const pending = window.setTimeout(() => {
       saveSequence.current = saveSequence.current.catch(() => {}).then(async () => {
@@ -1596,13 +1599,54 @@ export default function App() {
           setCloudError('')
         } catch (e) {
           if (epoch !== authEpoch.current) return
+          if(e instanceof PlannerConflict)setPlannerConflict(true)
           setCloudStatus('error')
           setCloudError(e instanceof Error ? e.message : 'Änderungen noch nicht in der Cloud gespeichert.')
         }
       })
     }, 750)
     return () => window.clearTimeout(pending)
-  }, [data, cloudReady, user?.id])
+  }, [data, cloudReady, user?.id, plannerConflict])
+
+  // Refresh only clean snapshots. A stale save is rejected by the database even while offline edits are queued.
+  useEffect(()=>{
+    if(!user||!cloudReady||plannerConflict||cloudStatus!=='synced'||JSON.stringify(data)!==savedSnapshot.current)return
+    const owner=user.id,epoch=authEpoch.current
+    let disposed=false,running=false
+    const refresh=async()=>{
+      if(disposed||running||document.hidden)return
+      running=true
+      try{
+        const revision=await plannerRevision(owner)
+        if(disposed||revision<=(data.plannerRevision||0))return
+        const remote=await cloudLoad(owner)
+        if(disposed||epoch!==authEpoch.current||!isValidWorkspace(remote)||(remote.plannerRevision||0)<= (data.plannerRevision||0))return
+        const fresh=normalizeWorkspace(remote)
+        savedSnapshot.current=JSON.stringify(fresh)
+        setData(previous=>previous===data?fresh:previous)
+      }catch{ /* The next focus or visible interval retries. */ }
+      finally{running=false}
+    }
+    const timer=window.setInterval(refresh,30000)
+    window.addEventListener('focus',refresh)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{disposed=true;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
+  },[user?.id,cloudReady,cloudStatus,plannerConflict,data])
+
+  const acceptPlannerChanges=async()=>{
+    if(!user||cloudBusy)return
+    const epoch=authEpoch.current
+    setCloudBusy(true)
+    try{
+      await saveSequence.current.catch(()=>{})
+      const raw=await cloudLoad(user.id)
+      if(epoch!==authEpoch.current||!isValidWorkspace(raw))return
+      const fresh=normalizeWorkspace(raw)
+      savedSnapshot.current=JSON.stringify(fresh)
+      setData(fresh);setOnboarding(!fresh.activeDegreeId);setPlannerConflict(false);setCloudStatus('synced');setCloudError('')
+    }catch{setCloudError('Cloud-Stand konnte nicht geladen werden. Bitte erneut versuchen.')}
+    finally{setCloudBusy(false)}
+  }
   const syncNow = async () => {
     if (!user || !cloudReady) return
     const epoch = authEpoch.current
@@ -1612,7 +1656,7 @@ export default function App() {
       if (epoch !== authEpoch.current) return
       setCloudStatus('saving')
       try { await cloudSave(user.id, JSON.parse(snapshot) as AppData); if (epoch === authEpoch.current) { savedSnapshot.current = snapshot; setCloudStatus('synced'); setCloudError('') } }
-      catch (e) { if (epoch === authEpoch.current) { setCloudStatus('error'); setCloudError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.') }; throw e }
+      catch (e) { if (epoch === authEpoch.current) { if(e instanceof PlannerConflict)setPlannerConflict(true);setCloudStatus('error'); setCloudError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.') }; throw e }
     })
     try { await saveSequence.current }
     catch { /* Error is displayed in settings. */ }
@@ -1878,7 +1922,7 @@ export default function App() {
 
   const doReset = async () => {
     if (!user) return
-    const fresh = { ...emptyData, lastUpdate: Date.now() }
+    const fresh = { ...emptyData, plannerRevision:data.plannerRevision, lastUpdate: Date.now() }
     setCloudBusy(true)
     const epoch = authEpoch.current
     try {
@@ -1903,7 +1947,14 @@ export default function App() {
   if (!authReady) return <main className="app-loading-shell" aria-label="uniflow wird geladen">{dashboardSkeleton}</main>
   if (!user) return <><AuthScreen/>{toast && <Notice key={toast.id} toast={toast} onDismiss={() => setToast(null)}/>}</>
   if (!cloudReady) return <main className="app-loading-shell" aria-label="Deine Daten werden geladen">{dashboardSkeleton}{cloudStatus === 'error'&&<div className="app-loading-error"><p>{cloudError}</p><button data-ui="button-1" className="primary-action" onClick={()=>void loadUserWorkspace(user,authEpoch.current)}>Erneut versuchen</button><button data-ui="button-3" className="auth-secondary" onClick={()=>void logOut()}>Abmelden</button></div>}</main>
-  if (onboarding) return <><Onboarding catalog={catalog} onSignOut={() => void logOut()} onDone={d => { setData(applyScoreAwards(emptyData,d)); setOnboarding(false); pageHistory.current=[]; setPage('dashboard') }} onInfo={note} />{toast && <Notice key={toast.id} toast={toast} onDismiss={() => setToast(current => current?.id === toast.id ? null : current)}/>}</>
+  if (plannerConflict) return <main className="app-loading-shell"><section className="app-loading-error">
+    <h2>Dein Plan wurde parallel geändert</h2>
+    <p>Deine lokalen Änderungen sind noch auf diesem Gerät. Beim Laden des Cloud-Stands werden sie ersetzt. Du kannst sie vorher als Backup speichern.</p>
+    <button data-ui="button-2" onClick={saveBackup}>Lokales Backup speichern</button>
+    <button data-ui="button-1" disabled={cloudBusy} onClick={()=>void acceptPlannerChanges()}>Cloud-Stand übernehmen</button>
+    {cloudError&&<p role="alert">{cloudError}</p>}
+  </section></main>
+  if (onboarding) return <><Onboarding catalog={catalog} onSignOut={() => void logOut()} onDone={d => { setData({...applyScoreAwards(emptyData,d),plannerRevision:data.plannerRevision}); setOnboarding(false); pageHistory.current=[]; setPage('dashboard') }} onInfo={note} />{toast && <Notice key={toast.id} toast={toast} onDismiss={() => setToast(current => current?.id === toast.id ? null : current)}/>}</>
   const settingsContent={account:(<div className="settings-screen settings-subpage"><section data-settings-page="degree" className="settings-section"><h2>Studium</h2><div className="setting-line"><span>Studiengang</span><strong>{degree?.name}</strong></div><div className="setting-line"><span>Hochschule</span><strong>{degree?.university || 'Nicht angegeben'}</strong></div><label className="setting-study-start"><span>Studienstart</span><UniflowPicker label="Studienstart wählen" value={degree?.studyStartSemester||data.semesters.filter(item=>item.degreeId===degree?.id).sort((a,b)=>a.start.localeCompare(b.start))[0]?.start||currentSemesterDates().start} onChange={value=>{if(!degree)return;mutate(workspace=>({...workspace,degrees:workspace.degrees.map(item=>item.id===degree.id?{...item,studyStartSemester:value}:item),semesters:completeSemesterTimeline(degree.id,value,workspace.semesters)}));note('Studienstart gespeichert und Semester ergänzt.')}} options={studyStartOptions()}/><small>Fehlende Semester bis heute werden automatisch ergänzt. Du kannst sie unten einzeln löschen.</small></label></section>{admin && <section data-settings-page="admin" className="settings-section admin-settings-link">
         <h2>Administration</h2>
         <button data-ui="button-2" className="settings-action" onClick={()=>navigatePage('admin')}><Settings2 size={19}/> Adminbereich öffnen <ArrowRight size={17}/></button>
@@ -2086,7 +2137,7 @@ export default function App() {
       <button data-ui="button-2" className="dismiss-action" onClick={()=>{setConfirmDeleteSemester(null);setSemesterDeleteText('')}}>Abbrechen</button>
     </BottomSheet>}
     {confirmDeleteModule && <BottomSheet title="Modul löschen?" onClose={() => setConfirmDeleteModule(null)}><p className="scope-intro">„{confirmDeleteModule.name}“ und alle zugehörigen Termine werden gelöscht. Das lässt sich nicht rückgängig machen.</p><button data-ui="button-1" className="primary-action" onClick={() => { mutate(d => ({ ...d, modules: d.modules.filter(m => m.id !== confirmDeleteModule.id), offerings: d.offerings.filter(o => o.moduleId !== confirmDeleteModule.id), assessments:d.assessments.filter(a=>a.moduleId!==confirmDeleteModule.id), alternatives: (d.alternatives || []).filter(a => a.moduleId !== confirmDeleteModule.id && !d.offerings.some(o => o.moduleId === confirmDeleteModule.id && o.id === a.parentOfferingId)) })); setConfirmDeleteModule(null);setSelectedModuleId(null);navigatePage('dashboard',false); note('Modul gelöscht.') }}>Modul und Termine löschen</button><button data-ui="button-2" className="dismiss-action" onClick={() => setConfirmDeleteModule(null)}>Abbrechen</button></BottomSheet>}
-    {pendingBackup && <BottomSheet title="Backup importieren?" onClose={() => setPendingBackup(null)}><p className="scope-intro">Das Backup ersetzt die derzeitigen lokalen uniflow-Daten auf diesem Gerät.</p><button data-ui="button-1" className="primary-action" onClick={() => { setData(pendingBackup); setOnboarding(!pendingBackup.activeDegreeId); setPendingBackup(null); note('Backup wiederhergestellt.') }}>Backup wiederherstellen</button><button data-ui="button-2" className="dismiss-action" onClick={() => setPendingBackup(null)}>Abbrechen</button></BottomSheet>}
+    {pendingBackup && <BottomSheet title="Backup importieren?" onClose={() => setPendingBackup(null)}><p className="scope-intro">Das Backup ersetzt die derzeitigen lokalen uniflow-Daten auf diesem Gerät.</p><button data-ui="button-1" className="primary-action" onClick={() => { setData({...pendingBackup,plannerRevision:data.plannerRevision,lastUpdate:Date.now()}); setOnboarding(!pendingBackup.activeDegreeId); setPendingBackup(null); note('Backup wiederhergestellt.') }}>Backup wiederherstellen</button><button data-ui="button-2" className="dismiss-action" onClick={() => setPendingBackup(null)}>Abbrechen</button></BottomSheet>}
     {confirmReset && <BottomSheet title="Neu anfangen?" onClose={() => setConfirmReset(false)}><p className="scope-intro">Dein uniflow-Stundenplan, deine Module und Semester werden auch in unicloud auf einen leeren Stand zurückgesetzt. Speichere vorher ein Backup, wenn du sie behalten möchtest.</p><button data-ui="button-1" className="primary-action" onClick={() => void doReset()} disabled={cloudBusy}>Alle Daten löschen</button><button data-ui="button-2" className="dismiss-action" onClick={() => setConfirmReset(false)}>Abbrechen</button></BottomSheet>}
     {toast && <Notice key={toast.id} toast={toast} onDismiss={() => setToast(current => current?.id === toast.id ? null : current)}/>}
   </div>

@@ -74,11 +74,22 @@ export async function isAdmin(user: User): Promise<boolean> {
   return !!data
 }
 
+export class PlannerConflict extends Error {
+  constructor(){super('Dein Plan wurde zwischenzeitlich geändert. Sichere bei Bedarf deine lokale Kopie und übernimm den aktuellen Cloud-Stand.')}
+}
+export async function plannerRevision(userId:string){
+  if(!supabase)return 0
+  const {data,error}=await supabase.from('private_workspaces').select('revision:payload->>plannerRevision').eq('user_id',userId).maybeSingle()
+  if(error)throw error
+  return Number(data?.revision||0)
+}
+
 export async function cloudSave(userId: string, payload: unknown) {
   if (!supabase) throw new Error('Supabase ist nicht verbunden.')
   const { data: { user } } = await supabase.auth.getUser()
   if (!user || user.id !== userId) throw new Error('Nicht angemeldet.')
   const { error } = await supabase.from('private_workspaces').upsert({ user_id: userId, payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+  if (error?.message.includes('planner_revision_conflict')) throw new PlannerConflict()
   if (error) throw error
 }
 

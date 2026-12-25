@@ -93,10 +93,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const q = req.query, id = clientId(q.client_id)
       const redirect = typeof q.redirect_uri === 'string' ? q.redirect_uri : ''
       const challenge = typeof q.code_challenge === 'string' ? q.code_challenge : ''
-      const scopes = typeof q.scope === 'string' && q.scope.trim() ? [...new Set(q.scope.trim().split(/\s+/))] : ['workspace:read']
+      const scopes = typeof q.scope === 'string' && q.scope.trim() ? [...new Set(q.scope.trim().split(/\s+/))] : ['workspace:read','workspace:write']
       if (!id || !validRedirect(redirect) || q.response_type !== 'code' || q.code_challenge_method !== 'S256' ||
         !/^[A-Za-z0-9_-]{43}$/.test(challenge) || (q.resource !== undefined && q.resource !== resource) ||
-        scopes.some(s=>!MCP_SCOPES.includes(s as typeof MCP_SCOPES[number])) ||
+        (scopes.includes('workspace:write') && !scopes.includes('workspace:read')) || scopes.some(s=>!MCP_SCOPES.includes(s as typeof MCP_SCOPES[number])) ||
         (q.state !== undefined && (typeof q.state !== 'string' || q.state.length > 2048))) return fail(res,400,'invalid_request')
       const db = mcpDatabase()
       const {data:client,error:ce} = await db.from('uniflow_oauth_clients').select('redirect_uris').eq('id',id).maybeSingle()
@@ -127,7 +127,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (body.decision !== 'approve' && body.decision !== 'deny') return fail(res,400,'invalid_request')
       const code = random()
       const changes = body.decision === 'approve'
-        ? {code_hash:tokenHash(code),user_id:auth.user.id,code_expires_at:new Date(Date.now()+300000).toISOString()}
+        ? {scopes:request.scopes.filter((scope:string)=>scope!=='workspace:write'||body.allowWrite===true),code_hash:tokenHash(code),user_id:auth.user.id,code_expires_at:new Date(Date.now()+300000).toISOString()}
         : {consumed_at:new Date().toISOString()}
       const {data:updated,error:updateError} = await db.from('uniflow_oauth_requests').update(changes)
         .eq('id',id).is('consumed_at',null).is('code_hash',null).gt('expires_at',new Date().toISOString()).select('id').maybeSingle()

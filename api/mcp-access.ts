@@ -30,7 +30,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     }
     const scopes=body.scopes??['workspace:read']
     const days=body.expiresInDays??30
-    if(typeof body.label!=='string'||!body.label.trim()||body.label.length>80||!Array.isArray(scopes)||!scopes.length||scopes.length>2||!scopes.every(value=>MCP_SCOPES.includes(value as McpScope))||!Number.isInteger(days)||Number(days)<1||Number(days)>90)return res.status(400).json({error:'Provide a label, valid scopes and expiry of 1–90 days.'})
+    if(typeof body.label!=='string'||!body.label.trim()||body.label.length>80||!Array.isArray(scopes)||!scopes.length||scopes.length>MCP_SCOPES.length||(scopes.includes('workspace:write')&&!scopes.includes('workspace:read'))||!scopes.every(value=>MCP_SCOPES.includes(value as McpScope))||!Number.isInteger(days)||Number(days)<1||Number(days)>90)return res.status(400).json({error:'Provide a label, valid scopes and expiry of 1–90 days.'})
     const key='uf_mcp_'+randomBytes(32).toString('base64url')
     const {data,error}=await database.from('uniflow_mcp_tokens').insert({user_id:owner,label:body.label.trim(),token_hash:tokenHash(key),token_prefix:key.slice(0,15),scopes:[...new Set(scopes)],expires_at:new Date(Date.now()+Number(days)*86400000).toISOString()}).select('id,label,scopes,expires_at').single()
     if(error)throw error

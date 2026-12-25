@@ -1,7 +1,7 @@
 import {
   addDays, fromDate, isAssessment, minutes, occurrencesOn, selectedAssessment, today, weekStart,
   type AppData, type Occurrence, type Semester, type StudyModule
-} from './model'
+} from './model.js'
 
 export type LearningRating = 'understood' | 'partial' | 'struggling' | 'absent'
 export type LearningCheckin = {

@@ -11,6 +11,7 @@ export default function OAuthConsent() {
   const [code,setCode] = useState('')
   const [sent,setSent] = useState(false)
   const [details,setDetails] = useState<Details|null>(null)
+  const [allowWrite,setAllowWrite] = useState(false)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
 
@@ -32,7 +33,7 @@ export default function OAuthConsent() {
     if (!data.session) throw new Error('Bitte melde dich erneut an.')
     const response = await fetch('/api/oauth/consent', {
       method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},
-      body:JSON.stringify({id,decision}), cache:'no-store'
+      body:JSON.stringify({id,decision,allowWrite}), cache:'no-store'
     })
     if (!response.ok) throw new Error('Die Anfrage ist abgelaufen oder konnte nicht geladen werden. Starte die Verbindung im KI-Client erneut.')
     return response.json() as Promise<Record<string,unknown>>
@@ -79,10 +80,14 @@ export default function OAuthConsent() {
     {signedIn && details && <>
       <p><strong>{details.name}</strong> möchte auf deine UniFlow-Daten zugreifen.</p>
       <p>Weiterleitung an {details.redirectHost}</p>
-      <ul>{details.scopes.includes('workspace:read') && <li>Module, Semester und Termine lesen</li>}
+      <ul>{details.scopes.includes('workspace:read') && <li>Module, Semester, Ziele, Termine, Prüfungen und Aufgaben lesen</li>}
         {details.scopes.includes('workspace:propose') && <li>Ungespeicherte Eintragsentwürfe vorbereiten</li>}</ul>
-      <p>Private Notizen und Noten werden nicht übertragen. Termine können nicht geändert werden.</p>
-      <button disabled={busy} onClick={() => void decide('approve')}>Zugriff erlauben</button>
+      {details.scopes.includes('workspace:write') && <label style={{flexDirection:'row',alignItems:'flex-start'}}>
+        <input type="checkbox" checked={allowWrite} onChange={event=>setAllowWrite(event.target.checked)}/>
+        <span>Planung erlauben. Die KI darf Einträge, Module, Semester und Ziele erstellen, bearbeiten und löschen sowie Besuche und Verständnisbewertungen lesen und ändern.</span>
+      </label>}
+      <p>Private Notizen und Noten werden nicht übertragen.</p>
+      <button disabled={busy} onClick={() => void decide('approve')}>{allowWrite?'Lesen und Bearbeiten erlauben':'Ohne Schreibzugriff verbinden'}</button>
       <button disabled={busy} onClick={() => void decide('deny')}>Ablehnen</button>
     </>}
     {signedIn && !details && !error && <p>Anfrage wird geladen …</p>}
