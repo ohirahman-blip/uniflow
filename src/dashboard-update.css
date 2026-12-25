@@ -298,3 +298,22 @@ html[data-theme='light'] .overview-learning-linked>button>b{color:color-mix(in s
   .sidebar-profile .sidebar-identity-text small{white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 }
 
+
+/* Keep the routine on the dashboard and limit it to the current week. */
+.overview-week-toggle{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:left}
+.overview-week-details{width:min(100%,800px);margin:14px auto 0;padding:0;list-style:none}
+.overview-week-details li{display:grid;grid-template-columns:minmax(75px,auto) minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #8883;font-size:13px}
+.overview-week-details small{opacity:.7}
+@media(min-width:721px){
+  .overview-dashboard-clean>.overview-now-grid{grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start}
+  .overview-dashboard-clean .overview-current-event{aspect-ratio:auto;min-height:0;padding:16px 18px;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+  .overview-dashboard-clean .overview-current-event>svg{width:21px;height:21px}
+  .overview-dashboard-clean .overview-current-event>span{gap:4px}
+  .overview-dashboard-clean .overview-current-event strong{font-size:18px;line-height:1.2}
+  .overview-dashboard-clean .overview-current-event b{font-size:12px}
+  .overview-dashboard-clean .overview-live-next{max-width:360px}
+}
+@media(max-width:480px){
+  .overview-week-details li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .overview-week-details li span{grid-row:2;grid-column:1 / -1}
+}
