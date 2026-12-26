@@ -25,3 +25,11 @@ Die Verfügbarkeit benutzerdefinierter Connectoren hängt vom jeweiligen ChatGPT
 ## Lokale Entwicklung
 
 `npm run dev` stellt die API-Routen lokal bereit. Für lokale OAuth-Weiterleitungen `UNIFLOW_OAUTH_ISSUER` auf die lokale Origin setzen. Externe KI-Clients benötigen eine erreichbare HTTPS-Adresse. Server-Schlüssel ausschließlich in `.env.local` hinterlegen und nicht einchecken.
+
+## Lernplan und Lernsessionen
+
+`uniflow_list_study_plan` liefert die berechneten Tagespakete, Einstellungen, Hinweise und den laufenden Timer für einen Zeitraum von bis zu 62 Tagen. Der Plan wird aus dem aktuellen Lernstand ab heute berechnet.
+
+`uniflow_set_study_plan` ändert die Planungseinstellungen. `uniflow_list_learning_sessions` listet gespeicherte Sessions. Mit `uniflow_save_learning_session` lassen sie sich erstellen und bearbeiten, mit `uniflow_delete_learning_session` löschen. Lernzeitpunkte werden mit den zugehörigen Punkten synchronisiert.
+
+`uniflow_study_timer` startet, pausiert, setzt fort, beendet oder verwirft den gemeinsamen Timer. Beim Beenden wird mit der angegebenen Bewertung eine Session gespeichert. Änderungen benötigen `workspace:write` und die aktuelle Revision. Nach einem Konflikt den Stand erneut lesen.

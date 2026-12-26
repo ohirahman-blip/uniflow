@@ -5,6 +5,7 @@ import { applyScoreAwards } from '../../src/streaks.js'
 import type { StudyTask } from '../../src/learning.js'
 import { tools, parseInput, requireInput as check, McpInputError } from './schema.js'
 import { deleteRecord, saveAssessment, saveGoal, saveModule, saveSemester, saveTask, type Input } from './records.js'
+import { studyPlanView, sessionViews, timerView, setStudyPlan, saveLearningSession, deleteLearningSession, controlStudyTimer } from './study.js'
 import { berlinClock, calendarEvents, changeOccurrence, deleteEvent, eventView, recordVisit, saveEvent } from './calendar.js'
 export { visibleTools, McpInputError } from './schema.js'
 
@@ -21,6 +22,11 @@ function assessmentView(a:Assessment,all:Assessment[]){
   return {kind:type,id,moduleId,semesterId,title,date,from,to,componentId,weight,selected:selectedAssessment(a,all),completed:!!completed}
 }
 function list(name:string,d:AppData,i:Input,visits:boolean){
+  if(name==='uniflow_list_study_plan'){
+    const {bundles,...rest}=studyPlanView(d,i)
+    return {...rest,...page(bundles,i)}
+  }
+  if(name==='uniflow_list_learning_sessions')return {...page(sessionViews(d,i),i),timer:timerView(d)}
   if(name==='uniflow_list_modules')return page(d.modules.map(({id,degreeId,name,shortName,credits,status,semesterIds,hidden,counted,color})=>
     ({id,degreeId,name,shortName,credits,status,semesterIds,hidden,counted,color})),i)
   if(name==='uniflow_list_semesters')return page(d.semesters.map(({id,degreeId,name,start,end,lectureEnd,archived})=>
@@ -44,6 +50,10 @@ function list(name:string,d:AppData,i:Input,visits:boolean){
 }
 function change(name:string,d:AppData,i:Input){
   switch(name){
+    case 'uniflow_set_study_plan':return setStudyPlan(d,i)
+    case 'uniflow_save_learning_session':return saveLearningSession(d,i)
+    case 'uniflow_delete_learning_session':return deleteLearningSession(d,i)
+    case 'uniflow_study_timer':return controlStudyTimer(d,i)
     case 'uniflow_save_module':return saveModule(d,i)
     case 'uniflow_save_semester':return saveSemester(d,i)
     case 'uniflow_save_goal':return saveGoal(d,i)

@@ -16,7 +16,8 @@ export type Input={
   recurrence?:Offering['recurrence']; importance?:Offering['importance']; eventId?:string; origin?:string
   targetEventId?:string; targetOrigin?:string; keepBoth?:boolean; action?:string; scope?:'single'|'future'|'entire'
   attended?:boolean; rating?:Exclude<LearningRating,'absent'>|'none'; clear?:boolean
-  offset?:number; limit?:number
+  offset?:number; limit?:number; duration?:number; sessionKind?:'review'|'exam'; sessionRating?:Exclude<LearningRating,'absent'>; lessonKeys?:string[]
+  enabled?:boolean; weekdays?:number[]; windowStart?:number; windowEnd?:number; windowEndOpen?:boolean; excludedDates?:string[]; targetMinutes?:number
 }
 export function find<T extends {id:string}>(rows:T[],id?:string):T{
   const item=rows.find(row=>row.id===id)
