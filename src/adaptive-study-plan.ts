@@ -1,6 +1,6 @@
-import {addDays,dateString,fromDate,minutes,occurrencesOn,selectedAssessment,today,weekday,type AppData} from './model'
-import {numberedLessons,type NumberedLesson} from './score'
-import {lessonProgressMap} from './lesson-progress'
+import {addDays,dateString,fromDate,minutes,occurrencesOn,selectedAssessment,today,weekday,type AppData} from './model.js'
+import {numberedLessons,type NumberedLesson} from './score.js'
+import {lessonProgressMap} from './lesson-progress.js'
 
 export type LessonDifficulty='easy'|'medium'|'hard'
 export const difficultyMinutes:Record<LessonDifficulty,number>={easy:30,medium:60,hard:120}
