@@ -6,6 +6,11 @@ import { requireInput as check } from './schema.js'
 
 // Only values parsed by the allowlisted tool schema reach this layer.
 export type Input={
+  scheduledKey?:string;grade?:string;coverImage?:string;copyCoverFrom?:string;note?:string;personal?:boolean
+  university?:string;level?:string;studyStartSemester?:string;dailyScoreGoal?:number
+  examId?:string;lessonKey?:string;difficulty?:'easy'|'medium'|'hard';included?:boolean;review?:boolean
+  target?:number;maxMinutesPerDay?:number; repeat?:'daily'|'weekly'|'biweekly'|'monthly'
+  operations?:string[];dryRun?:boolean;includePrivate?:boolean;extended?:boolean
   id?:string; revision?:number; degreeId?:string; semesterId?:string; moduleId?:string
   moduleIds?:string[]; semesterIds?:string[]; title?:string; name?:string; shortName?:string
   credits?:number; targetCredits?:number; hidden?:boolean; counted?:boolean; status?:StudyModule['status']; color?:string
@@ -73,7 +78,7 @@ export function saveModule(d:AppData,i:Input){
   for(const id of semesterIds)check(find(d.semesters,id).degreeId===degreeId,'Wrong semester degree.')
   if(old&&i.semesterIds)check(![...d.assessments,...d.offerings].some(a=>a.moduleId===old.id&&!semesterIds.includes(a.semesterId)),'Cannot detach a semester with scheduled entries.')
   const id=i.id??randomUUID()
-  const next:StudyModule={grade:'',...old,id,degreeId,name,credits,semesterIds,shortName:i.shortName??old?.shortName??acronym(name),
+  const next:StudyModule={...old,grade:i.grade??old?.grade??'',coverImage:i.coverImage===undefined?old?.coverImage:i.coverImage||undefined,id,degreeId,name,credits,semesterIds,shortName:i.shortName??old?.shortName??acronym(name),
     color:i.color??old?.color??colors[d.modules.length%colors.length],hidden:i.hidden??old?.hidden??false,
     counted:i.counted??old?.counted??true,status:i.status??old?.status??(semesterIds.includes(d.activeSemesterId)?'current':'planned')}
   if(old&&name!==old.name)d.offerings=d.offerings.map(o=>o.moduleId===id&&o.name===old.name?{...o,name}:o)
@@ -95,7 +100,7 @@ export function saveTask(d:AppData,i:Input){
   const dueTime=(i.dueTime??(dueDate?old?.dueTime:undefined))||undefined
   times(dueDate||'',dueTime)
   const completedAt=i.completed===false?undefined:old?.completedAt??(i.completed?now:undefined)
-  const task:StudyTask={...old,id,moduleId,title,dueDate,dueTime,points:old?.points??SCORE_RULES.todoCompleted,createdAt:old?.createdAt??now,updatedAt:now,completedAt}
+  const task:StudyTask={...old,note:i.note??old?.note,id,moduleId,title,dueDate,dueTime,points:old?.points??SCORE_RULES.todoCompleted,createdAt:old?.createdAt??now,updatedAt:now,completedAt}
   if(completedAt||old?.completedAt)d.scoreEvents=upsertScoreEvent(d.scoreEvents,makeScoreEvent({id:'todo:'+id,moduleId,type:'todo-completed',
     basePoints:task.points,occurredAt:completedAt??old?.completedAt??now,sourceId:id,label:title,reversedAt:completedAt?undefined:now}))
   return replace(tasks,task)
@@ -118,7 +123,7 @@ export function saveAssessment(d:AppData,i:Input){
   times(date,from,to)
   check(type==='exam'||(!to&&!i.choose),'Homework accepts only a deadline.')
   const id=i.id??randomUUID()
-  const next:Assessment={...old,id,type,moduleId:module.id,semesterId:semester.id,title,date,from,to,
+  const next:Assessment={...old,notes:i.note??old?.notes,id,type,moduleId:module.id,semesterId:semester.id,title,date,from,to,
     completed:i.completed??old?.completed??false,componentId:old?.componentId??source?.componentId??source?.id,
     weight:i.weight??old?.weight??source?.weight}
   const previous=d.assessments

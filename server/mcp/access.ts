@@ -4,7 +4,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 
 export const MCP_SCOPES = ['workspace:read', 'workspace:propose', 'workspace:write'] as const
 export type McpScope = typeof MCP_SCOPES[number]
-export type McpGrant = { id:string;user_id:string;scopes:McpScope[] }
+export type McpGrant = { id:string;user_id:string;extended_access?:boolean;scopes:McpScope[] }
 export const tokenHash = (token:string) => createHash('sha256').update(token).digest('hex')
 export function mcpDatabase() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
@@ -45,7 +45,7 @@ export async function authenticateMcp(req:VercelRequest):Promise<McpGrant|null> 
   // Workspace session tokens and service credentials are never accepted as MCP keys.
   if (!/^uf_mcp_[A-Za-z0-9_-]{43}$/.test(token)) return null
   const database=mcpDatabase()
-  const {data,error}=await database.from('uniflow_mcp_tokens').select('id,user_id,scopes')
+  const {data,error}=await database.from('uniflow_mcp_tokens').select('id,user_id,scopes,extended_access')
     .eq('token_hash',tokenHash(token)).is('revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle()
   if(error)throw error
   if(!data)return null

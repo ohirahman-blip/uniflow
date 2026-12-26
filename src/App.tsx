@@ -1174,7 +1174,7 @@ function Calendar({data,semester,modules,userId,focusModuleId,onFocusChange,onCa
           if(end<=0||start>=height)return null
           const siblings=events.filter(o=>o.key!==occ.key&&intersects(o,occ))
           const group=[occ,...siblings].sort((a,b)=>a.key.localeCompare(b.key)),ix=group.findIndex(x=>x.key===occ.key),n=group.length
-          const live=date===today()&&!occ.endTimeUnknown&&!inactive&&!occ.cancelled&&!isAssessment(occ.offering.category)&&occ.offering.category!=='Freies Lernen'&&minutes(occ.from)<=clockNow.getHours()*60+clockNow.getMinutes()&&clockNow.getHours()*60+clockNow.getMinutes()<minutes(occ.to)
+          const live=date===today()&&!occ.endTimeUnknown&&!inactive&&!occ.cancelled&&!occ.offering.personal&&!isAssessment(occ.offering.category)&&occ.offering.category!=='Freies Lernen'&&minutes(occ.from)<=clockNow.getHours()*60+clockNow.getMinutes()&&clockNow.getHours()*60+clockNow.getMinutes()<minutes(occ.to)
           const past=date<today()||(date===today()&&!occ.endTimeUnknown&&minutes(occ.to)<=clockNow.getHours()*60+clockNow.getMinutes())
           const style={top:timelineY(start)+Math.min(4,(end-start)/4),height:Math.max(2,courseEndY(end)-timelineY(start)-Math.min(8,(end-start)/2)),'--course-accent':module?.color||'#A5A5A5','--course-ink':calendarInk(module?.color||'#A5A5A5'),left:`calc(${ix/n*100}% + 3px)`,width:`calc(${100/n}% - 6px)`} as CSSProperties
           if(fan&&start<insertionY&&end>insertionY){
@@ -1745,7 +1745,7 @@ export default function App() {
     }))
     note('Lernsession aktualisiert.')
   }
-  const saveLearnedContent=(moduleId:string,lessons:NumberedLesson[],duration:number,rating:Exclude<LearningRating,'absent'>)=>{
+  const saveLearnedContent=(moduleId:string,lessons:NumberedLesson[],duration:number,rating:Exclude<LearningRating,'absent'>,scheduledKey?:string)=>{
     const now=new Date().toISOString(),id=uid(),groupId=`content-study:${id}`
     pendingRewards.current.set(groupId,{moduleId,kind:'content'})
     mutate(workspace=>{
@@ -1755,7 +1755,7 @@ export default function App() {
         if(events.some(event=>event.id===eventId&&!event.reversedAt))continue
         events=upsertScoreEvent(events,makeScoreEvent({id:eventId,moduleId,type:'content-learned',basePoints:learnedPoints(lesson.category),occurredAt:now,sourceId:lesson.key,groupId,label:`${lesson.label} gelernt`}))
       }
-      return {...workspace,learningSessions:[...(workspace.learningSessions||[]),{id,moduleId,date:today(),duration,kind:'review' as const,rating,lessonKeys:lessons.map(lesson=>lesson.key),updatedAt:now}],scoreEvents:events}
+      return {...workspace,learningSessions:[...(workspace.learningSessions||[]),{id,moduleId,scheduledKey,date:today(),duration,kind:'review' as const,rating,lessonKeys:lessons.map(lesson=>lesson.key),updatedAt:now}],scoreEvents:events}
     })
   }
   const setNotificationPreference = async (enabled:boolean) => {
@@ -1838,7 +1838,7 @@ export default function App() {
   useEffect(()=>{
     if(!user||!cloudReady||onboarding)return
     const now=new Date(),clock=now.getHours()*60+now.getMinutes(),day=today()
-    const occurrences=occurrencesOn(data.offerings,day).filter(item=>!item.cancelled&&!isAssessment(item.offering.category)&&item.offering.category!=='Freies Lernen').sort((a,b)=>a.from.localeCompare(b.from))
+    const occurrences=occurrencesOn(data.offerings,day).filter(item=>!item.cancelled&&!item.offering.personal&&!isAssessment(item.offering.category)&&item.offering.category!=='Freies Lernen').sort((a,b)=>a.from.localeCompare(b.from))
     const events=occurrences.map(item=>{
       const lesson=lessonForOccurrence(item,data),module=data.modules.find(entry=>entry.id===item.offering.moduleId)
       return {title:module?.name||item.offering.name,from:item.from,to:item.to,room:item.offering.room||undefined,attending:(data.learningCheckins||[]).some(checkin=>checkin.key===lesson.key&&(checkin.attended??checkin.rating!=='absent'))}

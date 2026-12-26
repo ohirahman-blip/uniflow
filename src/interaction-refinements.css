@@ -45,7 +45,15 @@
   .screen-calendar .calendar-course-expansion .wallet-card :is(strong,small,.wallet-card-caption){white-space:normal!important;overflow-wrap:anywhere;line-height:1.45!important}
 
   /* Solid fills throughout the learning cards and dashboard. */
-  .mlh-home,.overview-dashboard-clean,.module-detail-screen,.settings-screen{background:var(--uf-calm-page)!important;background-image:none!important}
+  .mlh-home,.overview-dashboard-clean,.module-detail-screen{background:var(--uf-calm-page)!important;background-image:none!important}
+  /* Use the dialog surface throughout settings. Keep controls on their own surfaces. */
+  .profile-panel .profile-body,
+  .profile-panel .profile-body > :is(.settings-page-menu,.settings-detail-page,.profile-modules),
+  .profile-panel .settings-detail-page .settings-section,
+  .profile-panel .settings-detail-page .settings-section > :is(.setting-line,.setting-input,.profile-name,.number-setting,.semester-unified-list,.settings-theme,.settings-sound-row,.cloud-account-state,.settings-ai-inline,.setting-study-start,.study-plan-time-window,.study-plan-day-off,.study-plan-days-off,.ai-connection-row,fieldset){
+    background:transparent!important;
+    box-shadow:none!important;
+  }
   .mlh-slider-window .mlh-focus-card,
   .mlh-running-timer,
   .overview-dashboard-clean :is(.overview-current-event,.overview-upcoming,.overview-learning-map,.overview-learning-card){background:var(--uf-calm-surface)!important;background-image:none!important}

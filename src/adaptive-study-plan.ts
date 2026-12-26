@@ -1,10 +1,11 @@
-import {addDays,dateString,fromDate,minutes,occurrencesOn,selectedAssessment,today,weekday,type AppData} from './model.js'
+import {addDays,dateString,fromDate,minutes,occurrenceAtOrigin,occurrencesOn,selectedAssessment,today,weekday,type AppData} from './model.js'
 import {numberedLessons,type NumberedLesson} from './score.js'
 import {lessonProgressMap} from './lesson-progress.js'
 
 export type LessonDifficulty='easy'|'medium'|'hard'
 export const difficultyMinutes:Record<LessonDifficulty,number>={easy:30,medium:60,hard:120}
 export type StudySchedulePreferences={
+  maxMinutesPerDay?:number
   enabled:boolean;weekdays:number[];minutesPerDay:number;windowStart:number;windowEnd:number;windowEndOpen?:boolean // minutesPerDay is legacy-only; never limits planning
   excludedDates:string[];excludedByExam:Record<string,string[]>;lessonMinutes:Record<string,number>;lessonDifficulty:Record<string,LessonDifficulty>;reviewAfter:Record<string,string>
 }
@@ -18,7 +19,7 @@ export function studyPreferences(data:Pick<AppData,'studySchedule'>):StudySchedu
   const lessonMinutes=raw?.lessonMinutes&&typeof raw.lessonMinutes==='object'?Object.fromEntries(Object.entries(raw.lessonMinutes).filter(([,value])=>typeof value==='number'&&Number.isFinite(value)&&value>0)):{}
   const lessonDifficulty=raw?.lessonDifficulty&&typeof raw.lessonDifficulty==='object'?Object.fromEntries(Object.entries(raw.lessonDifficulty).filter(([,value])=>['easy','medium','hard'].includes(value))) as Record<string,LessonDifficulty>:{}
   const reviewAfter=raw?.reviewAfter&&typeof raw.reviewAfter==='object'?Object.fromEntries(Object.entries(raw.reviewAfter).filter(([,value])=>typeof value==='string'&&Number.isFinite(Date.parse(value)))):{}
-  return {enabled:raw?.enabled!==false,weekdays,minutesPerDay:Math.round(bound(raw?.minutesPerDay,60,15,480)/15)*15,windowStart,windowEnd:raw?.windowEndOpen?1440:bound(raw?.windowEnd,1200,windowStart+30,1440),windowEndOpen:raw?.windowEndOpen===true,
+  return {maxMinutesPerDay:Math.min(1440,Math.max(0,Number(raw?.maxMinutesPerDay)||0)),enabled:raw?.enabled!==false,weekdays,minutesPerDay:Math.round(bound(raw?.minutesPerDay,60,15,480)/15)*15,windowStart,windowEnd:raw?.windowEndOpen?1440:bound(raw?.windowEnd,1200,windowStart+30,1440),windowEndOpen:raw?.windowEndOpen===true,
     excludedDates:Array.isArray(raw?.excludedDates)?raw.excludedDates.filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)):[],
     excludedByExam,lessonMinutes,lessonDifficulty,reviewAfter}
 }
@@ -39,8 +40,9 @@ export function pendingReviewKeys(data:Pick<AppData,'scoreEvents'|'learningSessi
   }
   return new Set(Object.entries(preferences.reviewAfter).filter(([key,when])=>when>(latest.get(key)||'')).map(([key])=>key))
 }
-export type StudyPlanItem={key:string;label:string;minutes:number;target:number}
-export type StudyDayBundle={id:string;date:string;moduleId:string;examId:string;minutes:number;items:StudyPlanItem[];completed?:boolean}
+export const studyClock=(value:number)=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(Math.floor(value%60)).padStart(2,'0')
+export type StudyPlanItem={from?:string;to?:string;examId?:string;key:string;label:string;minutes:number;target:number}
+export type StudyDayBundle={fixed?:boolean;id:string;date:string;moduleId:string;examId:string;minutes:number;items:StudyPlanItem[];completed?:boolean}
 export type StudyPlanNotice={moduleId?:string;message:string;severity:'info'|'warning'}
 export type StudyPlan={reference:string;preferences:StudySchedulePreferences;bundles:StudyDayBundle[];notices:StudyPlanNotice[];lessons:NumberedLesson[]}
 type Window={from:number;to:number}
@@ -68,6 +70,20 @@ export function studyFreeWindows(data:AppData,date:string,prefs=studyPreferences
 
 export function buildStudyPlan(data:AppData,reference=today()):StudyPlan{
   const preferences=studyPreferences(data),result:StudyPlan={reference,preferences,bundles:[],notices:[],lessons:[]}
+  // A fixed block is a single real calendar entry. Respect moves and cancellations.
+  const fixed:StudyDayBundle[]=[]
+  for(const event of data.offerings){
+    const block=event.studyBlock
+    if(!block||event.recurrence!=='once'||!data.modules.some(m=>m.id===event.moduleId&&m.degreeId===data.activeDegreeId))continue
+    const occ=occurrenceAtOrigin(event,event.date,true,true)
+    if(!occ||occ.cancelled||!(event.overrides?.[occ.origin]?.selected??event.selected)||occ.date<reference)continue
+    const duration=minutes(occ.to)-minutes(occ.from)
+    const completed=(data.learningSessions||[]).some(s=>s.scheduledKey===event.id)
+    if(completed)continue
+    fixed.push({id:event.id,date:occ.date,moduleId:event.moduleId,examId:block.examId||'',minutes:duration,fixed:true,
+      items:[{key:block.lessonKey||'',label:event.contentLabel||event.name,minutes:duration,target:block.target??0,from:occ.from,to:occ.to,examId:block.examId}]})
+  }
+  result.bundles=fixed
   if(!preferences.enabled)return result
   if(!preferences.weekdays.length){result.notices.push({severity:'warning',message:'Wähle mindestens einen Lerntag in den Einstellungen.'});return result}
   const modules=new Set(data.modules.filter(module=>module.degreeId===data.activeDegreeId&&!module.hidden&&!['planned','passed','recognized'].includes(module.status)).map(module=>module.id))
@@ -119,7 +135,8 @@ export function buildStudyPlan(data:AppData,reference=today()):StudyPlan{
     const windows=studyFreeWindows(data,date,preferences).map(window=>({...window}))
     // Actual work already done uses real free time, not a configurable daily budget.
     let done=sessions.filter(session=>session.date===date).reduce((sum,session)=>sum+Math.max(0,session.duration),0)
-    loads.set(date,done)
+    done=Math.ceil(done)
+    loads.set(date,done+fixed.filter(b=>b.date===date).reduce((sum,b)=>sum+b.minutes,0))
     for(const window of windows){const spent=Math.min(done,window.to-window.from);window.from+=spent;done-=spent}
     windowsByDate.set(date,windows)
   }
@@ -134,8 +151,18 @@ export function buildStudyPlan(data:AppData,reference=today()):StudyPlan{
   const ordered=units.sort((a,b)=>a.deadline.localeCompare(b.deadline)||b.priority-a.priority||a.lesson.occurrence.date.localeCompare(b.lesson.occurrence.date)||a.lesson.occurrence.from.localeCompare(b.lesson.occurrence.from)||a.lesson.key.localeCompare(b.lesson.key))
   const allocated=new Map<string,string>(),plannedLevels=new Map<string,number>(),missing=new Map<string,number>()
   const schedule=(unit:Unit,target:number,earliest:string,optional=false)=>{
+    const pins=fixed.filter(b=>b.examId===unit.examId&&b.items[0].key===unit.lesson.key)
+    const pin=pins.find(b=>b.items[0].target===target)
+    if(pin){
+      allocated.set(unit.lesson.key,pin.date)
+      plannedLevels.set(unit.lesson.key,target)
+      return pin.date
+    }
+    const nextPin=pins.filter(b=>b.items[0].target>target).map(b=>b.date).sort()[0]
     let chosen:string|undefined,best=Infinity,chosenWindow:Window|undefined
     for(const date of dates){
+      if(nextPin&&date>=nextPin)continue
+      if(preferences.maxMinutesPerDay&&(loads.get(date)||0)+unit.base>preferences.maxMinutesPerDay)continue
       if(date<earliest||date<unit.release||date>unit.deadline)continue
       if(unit.loose){
         const hash=[...unit.moduleId].reduce((sum,char)=>sum+char.charCodeAt(0),0)
@@ -160,7 +187,7 @@ export function buildStudyPlan(data:AppData,reference=today()):StudyPlan{
     loads.set(chosen,(loads.get(chosen)||0)+unit.base)
     const id=chosen+':'+unit.moduleId
     const bundle=bundles.get(id)||{id,date:chosen,moduleId:unit.moduleId,examId:unit.examId,minutes:0,items:[]}
-    bundle.items.push({key:unit.lesson.key,label:unit.lesson.label,minutes:unit.base,target})
+    bundle.items.push({key:unit.lesson.key,label:unit.lesson.label,minutes:unit.base,target,from:studyClock(from),to:studyClock(from+unit.base),examId:unit.examId})
     bundle.minutes+=unit.base;bundles.set(id,bundle);allocated.set(unit.lesson.key,chosen);plannedLevels.set(unit.lesson.key,target)
     return chosen
   }
@@ -184,7 +211,7 @@ export function buildStudyPlan(data:AppData,reference=today()):StudyPlan{
     const earliest=last?addDays(last,unit.level===3?3:7):reference
     schedule(unit,4,earliest,true)
   }
-  result.bundles=[...bundles.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.moduleId.localeCompare(b.moduleId))
+  result.bundles=[...fixed,...bundles.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.moduleId.localeCompare(b.moduleId))
   for(const [moduleId,count] of missing)result.notices.push({moduleId,severity:'warning',message:`${count} vollständige Lernblöcke passen vor der Prüfung nicht mehr auf die verfügbaren Lerntage. Gib weitere Lerntage frei oder prüfe den Stoffumfang.`})
   // Finished sessions remain visible as history; no historical plan is rewritten.
   const completed=new Map<string,StudyDayBundle>()

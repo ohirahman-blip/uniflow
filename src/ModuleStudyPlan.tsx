@@ -6,7 +6,7 @@ import StudyPlanTimeline from './StudyPlanTimeline'
 import {lessonProgressMap} from './lesson-progress'
 import {lessonDifficultyFor,pendingReviewKeys,type LessonDifficulty} from './adaptive-study-plan'
 import type {StudyDayBundle,StudyPlan,StudySchedulePreferences} from './adaptive-study-plan'
-export default function ModuleStudyPlan({timeline=false,onExamOpen,data,module,plan,onChange,onStudy}:{timeline?:boolean;onExamOpen?:(exam:Assessment)=>void;data:AppData;module:StudyModule;plan:StudyPlan;onChange:(preferences:StudySchedulePreferences)=>void;onStudy:(keys:string[],duration:number)=>void}){
+export default function ModuleStudyPlan({timeline=false,onExamOpen,data,module,plan,onChange,onStudy}:{timeline?:boolean;onExamOpen?:(exam:Assessment)=>void;data:AppData;module:StudyModule;plan:StudyPlan;onChange:(preferences:StudySchedulePreferences)=>void;onStudy:(keys:string[],minutes:number,scheduledKey?:string)=>void}){
   const [examId,setExamId]=useState('')
   const exams=data.assessments.filter(exam=>exam.moduleId===module.id&&exam.type==='exam'&&!exam.completed&&(!exam.date||exam.date>=plan.reference)&&selectedAssessment(exam,data.assessments)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'))
   const exam=exams.find(exam=>exam.id===examId)||exams[0],preferences=plan.preferences
@@ -22,8 +22,8 @@ export default function ModuleStudyPlan({timeline=false,onExamOpen,data,module,p
   const excluded=preferences.excludedByExam[exam?.id||'']||[]
   const render=(bundle:StudyDayBundle)=><article key={bundle.id} className={'study-plan-bundle'+(bundle.completed?' is-completed':'')}>
     <time dateTime={bundle.date}>{bundle.date===plan.reference?'Heute':formatDate(bundle.date,{weekday:'short',day:'numeric',month:'short'})}</time>
-    <div><strong>{bundle.items.map(item=>item.label).join(', ')}</strong><small>{bundle.completed?'Gelernt':bundle.items.every(item=>item.target<=2)?'Grundlage lernen':bundle.items.every(item=>item.target>=4)?'Wiederholen & festigen':'Lernen & vertiefen'} · ca. {Math.round(bundle.minutes)} Min.</small></div>
-    {bundle.completed?<Check size={17}/>:<button data-ui="plan-1" type="button" aria-label={'Lernpaket für '+formatDate(bundle.date)+' öffnen'} onClick={()=>onStudy(bundle.items.map(item=>item.key),bundle.minutes)}><BookOpenCheck size={16}/><span>Lernen</span></button>}
+    <div><strong>{bundle.items.map(item=>item.from?item.from+'–'+item.to+' '+item.label:item.label).join(', ')}</strong><small>{bundle.completed?'Gelernt':bundle.items.every(item=>item.target<=2)?'Grundlage lernen':bundle.items.every(item=>item.target>=4)?'Wiederholen & festigen':'Lernen & vertiefen'} · ca. {Math.round(bundle.minutes)} Min.</small></div>
+    {bundle.completed?<Check size={17}/>:<button data-ui="plan-1" type="button" aria-label={'Lernpaket für '+formatDate(bundle.date)+' öffnen'} onClick={()=>onStudy(bundle.items.map(item=>item.key),bundle.minutes,bundle.fixed?bundle.id:undefined)}><BookOpenCheck size={16}/><span>Lernen</span></button>}
   </article>
   const timelineExams=data.assessments.filter(exam=>exam.moduleId===module.id&&exam.type==='exam'&&exam.date&&exam.date>=addDays(plan.reference,-14)&&selectedAssessment(exam,data.assessments))
   const renderLesson=(lesson:typeof lessons[number],mastered=false)=>{

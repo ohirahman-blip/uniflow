@@ -18,12 +18,12 @@ const getOccurrence=(o:Offering,origin?:string)=>{
   check(occ,'Use the original occurrence date (origin) returned by list_calendar.')
   return occ
 }
-export function eventView(o:Offering){
+export function eventView(o:Offering,extended=false){
   const {id,semesterId,moduleId,name,category,contentLabel,date,from,to,recurrence,endDate,room,organizer,selected,importance}=o
-  return {id,semesterId,moduleId,name,category,contentLabel,date,from,to,recurrence,endDate,room,organizer,selected,importance,
+  return {...(extended?{onlineLink:o.onlineLink,personal:o.personal,studyBlock:o.studyBlock}:{}),id,semesterId,moduleId,name,category,contentLabel,date,from,to,recurrence,endDate,room,organizer,selected,importance,
     contentId:content(o),alternativeId:offeringAlternativeId(o),exceptionOrigins:Object.keys(o.overrides||{}),scheduleChanges:o.scheduleChanges}
 }
-export function calendarEvents(d:AppData,i:Input,visits:boolean){
+export function calendarEvents(d:AppData,i:Input,visits:boolean,extended=false){
   const start=i.start!,end=i.end!
   check(start<=end&&Date.parse(end)-Date.parse(start)<=61*86400000,'Choose 1–62 days.')
   const events=d.offerings.filter(o=>!i.semesterId||o.semesterId===i.semesterId)
@@ -37,7 +37,7 @@ export function calendarEvents(d:AppData,i:Input,visits:boolean){
       const alternatives=linkedCandidates(events.filter(other=>other.semesterId===o.semesterId),occ)
         .map(({occ:other,kind})=>({kind,targetEventId:other.offering.id,targetOrigin:other.origin,date:other.date,from:other.from,
           to:other.endTimeUnknown?'':other.to,selected:active(other),room:other.offering.room,moduleId:other.offering.moduleId}))
-      rows.push({kind:'event',eventId:o.id,origin:occ.origin,date:occ.date,from:occ.from,to:occ.endTimeUnknown?'':occ.to,
+      rows.push({...(extended?{onlineLink:o.onlineLink,personal:o.personal,studyBlock:o.studyBlock}:{}),kind:'event',eventId:o.id,origin:occ.origin,date:occ.date,from:occ.from,to:occ.endTimeUnknown?'':occ.to,
         moduleId:o.moduleId,semesterId:o.semesterId,title:o.contentLabel||o.name,category:o.category,room:o.room,organizer:o.organizer,
         selected:active(occ),cancelled:occ.cancelled,exception:override?.reason,scope:override?.scope,changed:occ.isOverride,
         alternatives,visit:visit?{attended:visit.attended??visit.rating!=='absent',rating:visit.understandingSelected===false||visit.rating==='absent'?null:visit.rating,date:visit.date}:undefined})
@@ -47,15 +47,22 @@ export function calendarEvents(d:AppData,i:Input,visits:boolean){
 }
 export function saveEvent(d:AppData,i:Input){
   const old=i.id?find(d.offerings,i.id):undefined,source=i.alternativeOf?find(d.offerings,i.alternativeOf):undefined
+  check(!source?.personal&&!source?.studyBlock,'Use a normal course as alternative source.')
   check(!source||!old,'Use alternativeOf only when creating a linked group.')
   check(!i.sameGroup||source,'sameGroup requires alternativeOf.')
-  const {module,semester}=binding(d,i,old??source)
+  check(!old?.studyBlock||i.category==='Freies Lernen'&&i.recurrence==='once'&&i.moduleId===old.moduleId,'Edit a fixed block via save_study_block.')
+  const personal=i.personal??old?.personal??false
+  check(!old||personal===!!old.personal,'Cannot change between a personal and a module event.')
+  check(!personal||(!i.moduleId&&!source&&!i.sameGroup),'Personal events are not linked to modules.')
+  const {module,semester}=personal
+    ? {module:{id:'',name:i.title??old?.name??'Privat'},semester:find(d.semesters,i.semesterId??old?.semesterId??d.activeSemesterId)}
+    : binding(d,i,old??source)
   if(source)check(source.moduleId===module.id&&source.semesterId===semester.id,'Alternatives must share a module and semester.')
   const date=i.date??old?.date,from=i.from??old?.from,to=i.to??old?.to??''
   const title=i.title??old?.contentLabel??old?.name??source?.contentLabel??source?.name
   check(date&&from&&title,'Provide title, date and start time.')
   times(date,from,to)
-  const category=i.category??old?.category??source?.category??inferOfferingCategory(title)
+  const category=personal?'Privat':i.category??old?.category??source?.category??inferOfferingCategory(title)
   check(!isAssessment(category),'Use save_assessment for exams and homework.')
   const recurrence=i.recurrence??old?.recurrence??'once'
   const endDate=recurrence==='once'?date:i.endDate??(old?.recurrence!=='once'?old?.endDate:undefined)??semester.lectureEnd
@@ -71,7 +78,7 @@ export function saveEvent(d:AppData,i:Input){
   }
   if(i.onlineLink)check(/^https?:\/\/[^\s]+$/i.test(i.onlineLink),'Use an HTTP(S) link.')
   const id=i.id??randomUUID()
-  const next:Offering={...old,id,semesterId:semester.id,moduleId:module.id,name:module.name,category,date,endDate,from,to,recurrence,
+  const next:Offering={...old,personal,id,semesterId:semester.id,moduleId:module.id,name:module.name,category,date,endDate,from,to,recurrence,
     overrides:old?.overrides??{},room:i.room??old?.room??'',onlineLink:i.onlineLink??old?.onlineLink??'',organizer:i.organizer??old?.organizer??'',
     contentLabel:title,contentId:source?content(source):old?content(old):id,
     alternativeId:source&&i.sameGroup?offeringAlternativeId(source):old?offeringAlternativeId(old):id,
@@ -149,6 +156,7 @@ export function deleteEvent(d:AppData,i:Input){
 }
 export function recordVisit(d:AppData,i:Input){
   const o=find(d.offerings,i.eventId),occ=getOccurrence(o,i.origin),clock=berlinClock()
+  check(!o.personal&&!o.studyBlock&&o.moduleId&&o.category!=='Freies Lernen','Choose a teaching event.')
   const key=lessonKeyForOccurrence(occ),now=new Date().toISOString()
   const old=d.learningCheckins?.find(c=>c.key===key)
   check(i.clear?i.attended===undefined&&i.rating===undefined:i.attended!==undefined||i.rating!==undefined,'Specify attendance or rating, or clear alone.')

@@ -44,6 +44,8 @@ export type LearningSession = {
   elapsedSeconds?: number
 }
 export type StudyTask = {
+  seriesId?: string
+  repeat?: 'daily'|'weekly'|'biweekly'|'monthly'
   id: string
   moduleId: string
   title: string

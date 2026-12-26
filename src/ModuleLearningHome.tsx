@@ -41,7 +41,7 @@ type Props = {
   onSession: (session: Omit<LearningSession, 'id' | 'updatedAt'>) => void
   onTimerChange:(timer:StudyTimerState|undefined)=>void
   onUpdateSession:(session:LearningSession)=>void
-  onLearnContent: (moduleId: string, lessons: NumberedLesson[], duration: number, rating: Exclude<LearningRating, 'absent'>) => void
+  onLearnContent: (moduleId: string, lessons: NumberedLesson[], duration: number, rating: Exclude<LearningRating, 'absent'>, scheduledKey?:string) => void
   onEditModule: (moduleId: string) => void
   onCreateModule: () => void
 }
@@ -122,6 +122,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   const [editingSession,setEditingSession]=useState<LearningSession|null>(null)
   const [duration, setDuration] = useState(45)
   const [rating, setRating] = useState<Exclude<LearningRating, 'absent'>>('understood')
+  const [scheduledKey,setScheduledKey]=useState<string>()
   const [selectedLessons, setSelectedLessons] = useState<string[]>([])
   const [taskTitle, setTaskTitle] = useState('')
   const [taskDate, setTaskDate] = useState('')
@@ -151,13 +152,15 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   }, [data.offerings,semester,active?.id,studyPlan.lessons])
   useEffect(()=>{
     if(!requestedStudyBundle)return
+    setScheduledKey(requestedStudyBundle.fixed?requestedStudyBundle.id:undefined)
+    setEditingSession(null);setFinishingTimer(null)
     setModuleScope(scopeFor(requestedStudyBundle.moduleId))
     setSelectedModule(requestedStudyBundle.moduleId)
     try{localStorage.setItem(storageKey,requestedStudyBundle.moduleId)}catch{/* Keep navigation usable when storage is unavailable. */}
     setDirectoryOpen(false)
-    setSelectedLessons(requestedStudyBundle.items.map(item=>item.key))
+    setSelectedLessons(requestedStudyBundle.items.map(item=>item.key).filter(Boolean))
     setDuration(Math.max(5,Math.min(360,requestedStudyBundle.minutes)))
-    setRating('understood');setModal('content')
+    setRating('understood');setModal(requestedStudyBundle.items.some(item=>item.key)?'content':'session')
     onStudyBundleOpened()
   },[requestedStudyBundle,onStudyBundleOpened])
   const progressByLesson=useMemo(()=>lessonProgressMap(data),[data.learningCheckins,data.learningSessions,data.scoreEvents])
@@ -185,8 +188,8 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   const rememberModule=(id:string)=>{try{localStorage.setItem(storageKey,id)}catch{/* Keep navigation usable when storage is unavailable. */}}
   const enterModule=(id:string)=>{if(openingModule)return;rememberModule(id);setSelectedModule(id);setSelectedLessons([]);setModal(null);setOpeningModule(id);setDirectoryOpen(false);window.setTimeout(()=>setOpeningModule(''),520)}
   const switchRail=(id:string)=>{if(id===active?.id||detailMotion)return;const nextIndex=visible.findIndex(module=>module.id===id);setSwitchDirection(nextIndex<safeIndex?'up':'down');rememberModule(id);setSelectedModule(id);setSelectedLessons([]);setModal(null);setDetailMotion('in');window.setTimeout(()=>setDetailMotion(''),380)}
-  const open = (next: Modal) => { setModal(next); setDuration(45); setRating('understood'); if(next==='session'){setFinishingTimer(null);setEditingSession(null)} if (next === 'content') setSelectedLessons([]) }
-  const openStudyFocus=()=>{if(!focusKeys.length){open('session');return}open('content');setSelectedLessons(focusKeys);setDuration(Math.max(5,Math.min(360,focusMinutes)))}
+  const open = (next: Modal) => { setScheduledKey(undefined);setModal(next); setDuration(45); setRating('understood'); if(next==='session'){setFinishingTimer(null);setEditingSession(null)} if (next === 'content') setSelectedLessons([]) }
+  const openStudyFocus=()=>{if(!focusKeys.length){open('session');setScheduledKey(nextStudyBundle?.fixed?nextStudyBundle.id:undefined);setDuration(focusMinutes);return}open('content');setScheduledKey(nextStudyBundle?.fixed?nextStudyBundle.id:undefined);setSelectedLessons(focusKeys);setDuration(Math.max(5,Math.min(360,focusMinutes)))}
   const startTimer=(minutes:number)=>{
     if(data.studyTimer||!active)return
     const now=Date.now()
@@ -196,7 +199,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
   const saveSessionValues=(values:SessionValues)=>{
     if(editingSession)onUpdateSession({...editingSession,...values})
     else if(finishingTimer)onSession({...values,moduleId:finishingTimer.moduleId,kind:'review',timerId:finishingTimer.id,startedAt:finishingTimer.startedAt,endedAt:new Date().toISOString(),elapsedSeconds:Math.round(timerElapsed(finishingTimer)/1000)})
-    else onSession({...values,moduleId:active.id,kind:'review'})
+    else onSession({...values,scheduledKey,moduleId:active.id,kind:'review'})
     setModal(null);setFinishingTimer(null);setEditingSession(null)
   }
 
@@ -254,7 +257,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       </div>
       {completedCount>0&&<button data-ui="button-3" className="mlh-next-completed" onClick={()=>open('tasks')}><Check size={15}/>{completedCount} abgeschlossen<ChevronRight size={15}/></button>}
     </section>
-    <SemesterOverview key={active.id} data={data} semester={semester} module={active} plan={studyPlan} onOpen={onPreviewAssessment} onToggle={onToggleHomework} onChange={onStudyScheduleChange} onStudy={(keys,minutes)=>{open('content');setSelectedLessons(keys.filter(key=>allLessons.some(lesson=>lesson.key===key)));setDuration(Math.max(5,Math.min(360,minutes)))}}/>
+    <SemesterOverview key={active.id} data={data} semester={semester} module={active} plan={studyPlan} onOpen={onPreviewAssessment} onToggle={onToggleHomework} onChange={onStudyScheduleChange} onStudy={(keys,minutes,blockId)=>{open(keys.some(Boolean)?'content':'session');setScheduledKey(blockId);setSelectedLessons(keys.filter(key=>allLessons.some(lesson=>lesson.key===key)));setDuration(Math.max(5,Math.min(360,minutes)))}}/>
 
     {modal === 'create' && <Overlay title="Neu hinzufügen" onClose={() => setModal(null)}><div className="mlh-create-menu">
       <button data-ui="special-6" onClick={()=>setModal('task')}><span><Check size={18}/></span><strong>Aufgabe</strong><small>Ein persönliches To-do für dieses Modul</small></button>
@@ -268,7 +271,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       <p><Sparkles size={15} /> Erledigen bringt automatisch +20 Punkte.</p><button data-ui="button-1" className="mlh-primary" type="submit">Aufgabe hinzufügen <ArrowRight size={18} /></button>
     </form></Overlay>}
 
-    {modal === 'session' && <Overlay title={editingSession?'Lernsession bearbeiten':finishingTimer?'Lernsession beenden':'Lernsession'} onClose={() => setModal(null)}><LearningSessionForm key={editingSession?.id||finishingTimer?.id||'new'} initialMinutes={editingSession?.duration??(finishingTimer?Math.max(.01,Math.round(timerElapsed(finishingTimer)/600)/100):45)} initialRating={editingSession?.rating} initialDate={editingSession?.date||(finishingTimer?dateString(new Date(finishingTimer.startedAt)):today())} onSave={saveSessionValues} onStart={!editingSession&&!finishingTimer?startTimer:undefined} timerExists={!!data.studyTimer} finishing={!!finishingTimer} onDiscard={finishingTimer?()=>{onTimerChange(undefined);setFinishingTimer(null);setModal(null)}:undefined}/></Overlay>}
+    {modal === 'session' && <Overlay title={editingSession?'Lernsession bearbeiten':finishingTimer?'Lernsession beenden':'Lernsession'} onClose={() => setModal(null)}><LearningSessionForm key={editingSession?.id||finishingTimer?.id||'new'} initialMinutes={editingSession?.duration??(finishingTimer?Math.max(.01,Math.round(timerElapsed(finishingTimer)/600)/100):duration)} initialRating={editingSession?.rating} initialDate={editingSession?.date||(finishingTimer?dateString(new Date(finishingTimer.startedAt)):today())} onSave={saveSessionValues} onStart={!editingSession&&!finishingTimer?startTimer:undefined} timerExists={!!data.studyTimer} finishing={!!finishingTimer} onDiscard={finishingTimer?()=>{onTimerChange(undefined);setFinishingTimer(null);setModal(null)}:undefined}/></Overlay>}
 
     {modal === 'content' && <Overlay title="Stoff gelernt" onClose={() => setModal(null)}><div className="mlh-form mlh-content-form">
       <p className="mlh-content-intro">Wähle Vorlesungen oder Übungen – unabhängig davon, ob du sie besucht hast.</p>
@@ -281,7 +284,7 @@ export default function ModuleLearningHome({ studyPlan,requestedStudyBundle,onSt
       })}{!allLessons.length && <p className="mlh-empty-copy">Für dieses Modul sind noch keine Vorlesungen oder Übungen im Stundenplan.</p>}</div>
       <label><span>Lernzeit in Minuten</span><input data-ui="field-1" type="number" min="5" max="360" step="5" value={duration} onChange={event => setDuration(Math.max(5, Math.min(360, Number(event.target.value) || 5)))} /></label>
       <div className="mlh-rating"><span>Wie sicher fühlst du dich?</span>{ratings.map(option => <button data-ui="select-8" key={option.value} className={rating === option.value ? 'active' : ''} onClick={() => setRating(option.value)}>{option.label}</button>)}</div>
-      <button data-ui="button-1" className="mlh-primary" disabled={!selectedLessons.length} onClick={() => { onLearnContent(active.id, allLessons.filter(lesson => selectedLessons.includes(lesson.key)), duration, rating); setModal(null) }}>Lernen speichern <ArrowRight size={18} /></button>
+      <button data-ui="button-1" className="mlh-primary" disabled={!selectedLessons.length} onClick={() => { onLearnContent(active.id, allLessons.filter(lesson => selectedLessons.includes(lesson.key)), duration, rating, scheduledKey); setModal(null) }}>Lernen speichern <ArrowRight size={18} /></button>
     </div></Overlay>}
 
     {modal === 'history' && <Overlay title="Letzte Aktivitäten" onClose={() => setModal(null)}><ActivityHistory events={events} tasks={tasks} sessions={data.learningSessions||[]} onEditSession={session=>{setEditingSession(session);setFinishingTimer(null);setModal('session')}} onToggleTask={onToggleTask} onDeleteTask={onDeleteTask} onDeleteActivity={onDeleteActivity}/></Overlay>}

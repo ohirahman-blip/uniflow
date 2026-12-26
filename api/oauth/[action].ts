@@ -127,7 +127,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (body.decision !== 'approve' && body.decision !== 'deny') return fail(res,400,'invalid_request')
       const code = random()
       const changes = body.decision === 'approve'
-        ? {scopes:request.scopes.filter((scope:string)=>scope!=='workspace:write'||body.allowWrite===true),code_hash:tokenHash(code),user_id:auth.user.id,code_expires_at:new Date(Date.now()+300000).toISOString()}
+        ? {extended_access:body.extended===true && body.allowWrite===true && request.scopes.includes('workspace:write'),scopes:request.scopes.filter((scope:string)=>scope!=='workspace:write'||body.allowWrite===true),code_hash:tokenHash(code),user_id:auth.user.id,code_expires_at:new Date(Date.now()+300000).toISOString()}
         : {consumed_at:new Date().toISOString()}
       const {data:updated,error:updateError} = await db.from('uniflow_oauth_requests').update(changes)
         .eq('id',id).is('consumed_at',null).is('code_hash',null).gt('expires_at',new Date().toISOString()).select('id').maybeSingle()

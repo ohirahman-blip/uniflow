@@ -5,7 +5,7 @@ import ExamTimeline from './ExamTimeline'
 import ModuleStudyPlan from './ModuleStudyPlan'
 import {useSemesterTimelineMotion} from './useSemesterTimelineMotion'
 
-export default function SemesterOverview({data,semester,module,plan,onOpen,onToggle,onChange,onStudy}:{data:AppData;semester?:Semester;module:StudyModule;plan:StudyPlan;onOpen:(exam:Assessment)=>void;onToggle:(exam:Assessment)=>void;onChange:(preferences:StudySchedulePreferences)=>void;onStudy:(keys:string[],minutes:number)=>void}){
+export default function SemesterOverview({data,semester,module,plan,onOpen,onToggle,onChange,onStudy}:{data:AppData;semester?:Semester;module:StudyModule;plan:StudyPlan;onOpen:(exam:Assessment)=>void;onToggle:(exam:Assessment)=>void;onChange:(preferences:StudySchedulePreferences)=>void;onStudy:(keys:string[],minutes:number,scheduledKey?:string)=>void}){
   const {view,requested,phase,panelRef,railRef,changeView}=useSemesterTimelineMotion(data,plan)
   const id=useId()
   return <section className="semester-overview">
